@@ -1,0 +1,59 @@
+- {"t": "Commit", "d": "A snapshot of the whole project, with a message and a pointer to the one before.", "u": "/02_version_control_with_git", "a": ["commits"]}
+- {"t": "Branch", "d": "A movable label on a commit. It lets you work on an idea without touching the main line.", "u": "/02_version_control_with_git", "a": ["branches"]}
+- {"t": "Merge", "d": "Joining two lines of work with a new commit that has two parents.", "u": "/02_version_control_with_git"}
+- {"t": "Rebase", "d": "Writing your commits again on top of someone else’s, so that the history is one line.", "u": "/02_version_control_with_git"}
+- {"t": "Reflog", "d": "Git’s diary of where you have been. The way back to a commit you thought was lost.", "u": "/02_version_control_with_git"}
+- {"t": "Environment", "d": "A folder with its own Python and its own packages, for one project.", "u": "/09_dependency_and_package_management"}
+- {"t": "Lock file", "d": "A list of every installed package with exact version and fingerprint. A tool writes it, you commit it.", "u": "/09_dependency_and_package_management", "a": ["lock files"]}
+- {"t": "Wheel", "d": "A Python package that is ready to use, with nothing left to compile.", "u": "/09_dependency_and_package_management", "a": ["wheels"]}
+- {"t": "Semantic versioning", "d": "The promise that a new first number may break your code and the others should not.", "u": "/09_dependency_and_package_management"}
+- {"t": "Container", "d": "A process that sees only its own files and network. It runs from an image that carries everything it needs.", "u": "/11_containerization_and_reproducibility", "a": ["containers"]}
+- {"t": "Image", "d": "The packed file from which containers are started, built in layers.", "u": "/11_containerization_and_reproducibility", "a": ["container image"]}
+- {"t": "Seed", "d": "The starting number of a random generator. The same seed gives the same sequence.", "u": "/11_containerization_and_reproducibility"}
+- {"t": "Feature flag", "d": "A setting that turns a part of the program on or off without a release.", "u": "/12_configuration_management"}
+- {"t": "Formatter", "d": "A tool that rewrites the layout of code in one fixed way.", "u": "/03_code_quality_and_style"}
+- {"t": "Linter", "d": "A tool that reads code and points at likely mistakes.", "u": "/03_code_quality_and_style"}
+- {"t": "Type checker", "d": "A tool that proves the pieces fit together, without running them.", "u": "/03_code_quality_and_style"}
+- {"t": "Coverage", "d": "The share of lines that ran during the tests. It does not say whether anyone checked the result.", "u": "/04_testing_for_ml_software"}
+- {"t": "Mutation testing", "d": "Breaking the code on purpose to see whether a test notices.", "u": "/04_testing_for_ml_software"}
+- {"t": "Flaky test", "d": "A test that sometimes fails although nothing is broken.", "u": "/04_testing_for_ml_software", "a": ["flaky"]}
+- {"t": "Timeout", "d": "The longest time you are willing to wait for an answer.", "u": "/14_error_handling_and_debugging", "a": ["time limit"]}
+- {"t": "Jitter", "d": "A random part in a waiting time, so that many clients do not all knock at once.", "u": "/14_error_handling_and_debugging"}
+- {"t": "Traceback", "d": "Python’s report of how the program got to the place where it failed. Read it from the bottom.", "u": "/14_error_handling_and_debugging"}
+- {"t": "CI", "d": "Continuous integration: joining changes often, with a clean machine checking every one.", "u": "/10_build_systems_and_automation", "a": ["continuous integration"]}
+- {"t": "Hook", "d": "A small check that runs by itself at a certain moment, such as before a commit.", "u": "/10_build_systems_and_automation"}
+- {"t": "Supply chain", "d": "All the code, tools and people that your program depends on.", "u": "/18_security_best_practices"}
+- {"t": "Cooldown", "d": "Waiting some days before you install a new version, so that others find the poisoned ones.", "u": "/18_security_best_practices"}
+- {"t": "Least privilege", "d": "Giving a person or program only the rights it needs for its job.", "u": "/18_security_best_practices"}
+- {"t": "Pickle", "d": "Python’s way of saving any object. Opening such a file can run code.", "u": "/18_security_best_practices"}
+- {"t": "Pure function", "d": "A function whose result depends only on its arguments and that changes nothing else.", "u": "/06_oop_and_functional_design", "a": ["pure functions"]}
+- {"t": "Dataclass", "d": "A Python class for values that belong together.", "u": "/06_oop_and_functional_design"}
+- {"t": "Dependency injection", "d": "Handing a part what it needs, instead of letting it fetch it. In plain words, an argument.", "u": "/06_oop_and_functional_design"}
+- {"t": "Protocol", "d": "A Python type that says what a part can do, not what it is.", "u": "/06_oop_and_functional_design"}
+- {"t": "Adapter", "d": "A small piece of code that translates foreign data or calls into your own words.", "u": "/05_design_patterns"}
+- {"t": "Context manager", "d": "The thing behind “with”. It puts something back in order afterwards, whatever happens.", "u": "/05_design_patterns"}
+- {"t": "Monolith", "d": "One program, deployed as one piece. Not an insult.", "u": "/16_software_architecture"}
+- {"t": "Microservices", "d": "Many small programs that talk over the network.", "u": "/16_software_architecture"}
+- {"t": "Queue", "d": "A list of jobs between someone who asks and someone who works, so that neither waits for the other.", "u": "/16_software_architecture"}
+- {"t": "API", "d": "The agreed way for other programs to ask yours for something.", "u": "/07_api_design_and_rest"}
+- {"t": "Idempotent", "d": "Doing it twice has the same effect as doing it once.", "u": "/07_api_design_and_rest", "a": ["idempotency"]}
+- {"t": "Decision record", "d": "One page about a choice: the situation, what you chose, what you gave up.", "u": "/08_documentation"}
+- {"t": "Span", "d": "One step of a request, with start, length and details. All spans of a request make a trace.", "u": "/13_logging_monitoring_and_observability", "a": ["spans"]}
+- {"t": "p95", "d": "The time within which 95 of 100 requests are answered.", "u": "/13_logging_monitoring_and_observability", "a": ["p99"]}
+- {"t": "Service objective", "d": "A promise in one number, such as “99.9% of requests in under 300 ms”.", "u": "/13_logging_monitoring_and_observability", "a": ["SLO"]}
+- {"t": "Error budget", "d": "How much failure the service objective leaves room for.", "u": "/13_logging_monitoring_and_observability"}
+- {"t": "Profiler", "d": "A tool that shows where a program spends its time or memory.", "u": "/17_performance_and_profiling"}
+- {"t": "Parquet", "d": "A file format that stores tables by column, with types.", "u": "/19_data_engineering_basics"}
+- {"t": "Pipeline", "d": "Steps that run in order, each using the result of the one before.", "u": "/19_data_engineering_basics"}
+- {"t": "Leakage", "d": "Training data that contains something the model will not know when it is used.", "u": "/19_data_engineering_basics"}
+- {"t": "Training-serving skew", "d": "Inputs prepared one way in training and another way in use.", "u": "/20_ml_system_design"}
+- {"t": "Registry", "d": "A list from which things are chosen by name, such as finished models.", "u": "/20_ml_system_design"}
+- {"t": "Canary", "d": "A release that a small share of users meets first.", "u": "/20_ml_system_design"}
+- {"t": "Drift", "d": "A slow change of the world that the model does not know about.", "u": "/20_ml_system_design"}
+- {"t": "Technical debt", "d": "A shortcut that makes every later change slower.", "u": "/01_software_development_lifecycle"}
+- {"t": "Pull request", "d": "A proposed change, with room to discuss it before it joins.", "u": "/15_code_review_and_collaboration", "a": ["pull requests"]}
+- {"t": "Post-mortem", "d": "A calm description of what went wrong and what will change, without blame.", "u": "/15_code_review_and_collaboration"}
+- {"t": "Coding agent", "d": "A program around a language model that reads a project, edits files and runs commands to reach a goal.", "u": "/coding_agents", "a": ["coding agents"]}
+- {"t": "Prompt injection", "d": "Text that a model reads as an order although it was meant as data.", "u": "/coding_agents"}
+- {"t": "SSH", "d": "A safe way to work on another machine through the network.", "u": "/appendix_b_unix_and_shell"}
+- {"t": "Pipe", "d": "The sign that hands the output of one command to the next.", "u": "/appendix_b_unix_and_shell"}

@@ -1,550 +1,96 @@
-[← Back to Table of Contents](./README.md)
-
-# Chapter 7 — API Design & REST
-
-> "A good API is not just easy to use but also hard to misuse." — Joshua Bloch
-
-Deploying an ML model means wrapping it in an API that the rest of the world can call. This chapter covers REST principles, FastAPI for model serving, streaming responses for LLMs, gRPC for high-throughput inference, and everything you need to take a model from a notebook to a production endpoint.
-
 ---
+title: Doors for others
+tease: "Requests, answers, checking what comes in, and changing without breaking."
+dek: Once others call your program, its door becomes a promise. Make it small, make it clear, and be careful how you change it.
+hero: door
+quiz:
+  - q: "Which changes to an answer are safe: adding a field, renaming one, changing a unit?"
+    a: "Usually only the first. Renaming breaks callers loudly. Changing a unit is the worst, because nothing breaks and every number is wrong."
+  - q: "Why must a POST that costs money carry a key made by the caller?"
+    a: "Because the caller cannot tell a lost request from a lost answer, and will send it again. With the key the server recognises the second one and returns the first result."
+  - q: "A model takes 40 seconds to answer. How should the API look?"
+    a: "Answer at once with 202 and an address for the result, or stream the output while it is made. Connections that stay silent for 40 seconds are cut by something in between."
+ten: |
+  At a restaurant you do not walk into the kitchen. There is a menu. You say number 12, and number 12 comes. The cook may buy a new oven or stand on their head, and you will not notice.
 
-## 7.1 REST Fundamentals
-
-REST (Representational State Transfer) maps operations onto **resources** using standard HTTP methods.
-
-| HTTP Method | Purpose | ML Example | Idempotent? |
-|---|---|---|---|
-| `GET` | Read a resource | Fetch model metadata | ✅ Yes |
-| `POST` | Create / trigger action | Submit inference request | ❌ No |
-| `PUT` | Replace a resource | Upload a new model version | ✅ Yes |
-| `PATCH` | Partial update | Update model config | ✅ Yes |
-| `DELETE` | Remove a resource | Delete experiment run | ✅ Yes |
-
-### Status Codes That Matter
-
-| Code | Meaning | When to Use |
-|---|---|---|
-| `200 OK` | Success | Inference completed |
-| `201 Created` | Resource created | New model registered |
-| `202 Accepted` | Async job started | Long-running training job queued |
-| `400 Bad Request` | Client error | Invalid input shape |
-| `404 Not Found` | Resource missing | Model version not found |
-| `422 Unprocessable Entity` | Validation error | Text exceeds max tokens |
-| `429 Too Many Requests` | Rate limited | Exceeded API quota |
-| `500 Internal Server Error` | Server error | Model inference crashed |
-| `503 Service Unavailable` | Server overloaded | Model loading, GPU OOM |
-
-### URL Design
-
-```
-# Good — nouns, plural, hierarchical
-GET    /v1/models
-GET    /v1/models/gpt-4o
-POST   /v1/models/gpt-4o/completions
-GET    /v1/experiments/42/metrics
-DELETE /v1/models/gpt-4o/versions/3
-
-# Bad — verbs in URLs, flat structure
-POST   /getModelPrediction
-GET    /run-inference?model=gpt4
-POST   /api/doTraining
-```
-
-<div class="diagram">
-<div class="diagram-title">Model Serving API — Request Flow</div>
-<div class="flow">
-<div class="flow-node blue">Client</div>
-<div class="flow-arrow">↓ POST /v1/completions</div>
-<div class="flow-node orange">API Gateway<br>(rate limit, auth)</div>
-<div class="flow-arrow">↓</div>
-<div class="flow-node green">Load Balancer</div>
-<div class="flow-arrow">↓</div>
-<div class="flow-node purple">FastAPI Server</div>
-<div class="flow-arrow">↓ validate input</div>
-<div class="flow-node accent">Model Worker<br>(GPU inference)</div>
-<div class="flow-arrow">↓</div>
-<div class="flow-node cyan">Response<br>{ "text": "..." }</div>
-</div>
-</div>
-
+  But if the cook secretly changes what number 12 is, everybody gets the wrong lunch. So if you want something new on the menu, give it a new number.
+try: "Write a menu of five things others may ask you to do, with what they must tell you for each. Let a friend order only from the menu. What was missing?"
+src: [fastapi-docs, pydantic-docs, rfc9110, rfc9457, stripe-idem, hyrum, grpc-docs]
 ---
+A colleague wants umbrella advice inside their own program. You could send them your code. Better to give them a door: an **API**. They send a question over the network and get an answer, and never need to know how you work.
 
-## 7.2 FastAPI for ML Model Serving
-
-FastAPI is the de facto framework for Python ML APIs: async-native, Pydantic integration, automatic OpenAPI docs.
-
-### Complete Model Serving Application
+## A small one
 
 ```python
-"""ML Model Serving API with FastAPI."""
-import asyncio
-import time
-from contextlib import asynccontextmanager
-
-import torch
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-# ── Schemas ──────────────────────────────────────────────
+app = FastAPI(title="Umbrella")
 
-class CompletionRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, max_length=8192)
-    max_tokens: int = Field(default=256, ge=1, le=4096)
-    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
-    top_p: float = Field(default=1.0, ge=0.0, le=1.0)
-    model: str = "our-model-v1"
+class Question(BaseModel):
+    city: str = Field(min_length=1, max_length=80)
+    humidity: float = Field(ge=0, le=100, description="percent")
 
-class CompletionResponse(BaseModel):
-    id: str
-    text: str
+class Answer(BaseModel):
+    umbrella: bool
+    line: float
     model: str
-    usage: dict[str, int]
-    latency_ms: float
 
-class HealthResponse(BaseModel):
-    status: str
-    model_loaded: bool
-    gpu_available: bool
-    uptime_seconds: float
-
-# ── Application Lifecycle ────────────────────────────────
-
-models: dict = {}
-start_time: float = 0.0
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Load model on startup, cleanup on shutdown."""
-    global start_time
-    start_time = time.time()
-    models["default"] = load_model("our-model-v1")
-    yield
-    models.clear()
-    torch.cuda.empty_cache()
-
-app = FastAPI(
-    title="ML Model Serving API",
-    version="1.0.0",
-    lifespan=lifespan,
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# ── Endpoints ────────────────────────────────────────────
-
-@app.get("/health", response_model=HealthResponse)
-async def health_check():
-    return HealthResponse(
-        status="healthy",
-        model_loaded="default" in models,
-        gpu_available=torch.cuda.is_available(),
-        uptime_seconds=time.time() - start_time,
-    )
-
-@app.post("/v1/completions", response_model=CompletionResponse)
-async def create_completion(request: CompletionRequest):
-    if request.model not in models and request.model != "our-model-v1":
-        raise HTTPException(status_code=404, detail=f"Model '{request.model}' not found")
-
-    start = time.perf_counter()
-    model = models["default"]
-
-    # Run inference in thread pool to avoid blocking the event loop
-    result = await asyncio.to_thread(
-        model.generate,
-        prompt=request.prompt,
-        max_tokens=request.max_tokens,
-        temperature=request.temperature,
-        top_p=request.top_p,
-    )
-
-    elapsed_ms = (time.perf_counter() - start) * 1000
-
-    return CompletionResponse(
-        id=f"cmpl-{uuid.uuid4().hex[:12]}",
-        text=result.text,
-        model=request.model,
-        usage={
-            "prompt_tokens": result.prompt_tokens,
-            "completion_tokens": result.completion_tokens,
-            "total_tokens": result.prompt_tokens + result.completion_tokens,
-        },
-        latency_ms=round(elapsed_ms, 2),
-    )
-
-@app.get("/v1/models")
-async def list_models():
-    return {
-        "models": [
-            {"id": "our-model-v1", "ready": True, "backend": "pytorch"},
-        ]
-    }
-```
-
-### Running the Server
-
-```bash
-# Development
-uvicorn serve:app --reload --host 0.0.0.0 --port 8000
-
-# Production with multiple workers
-gunicorn serve:app -w 4 -k uvicorn.workers.UvicornWorker \
-    --bind 0.0.0.0:8000 --timeout 120
-```
-
----
-
-## 7.3 Streaming Responses for LLMs
-
-Modern LLM APIs stream tokens via **Server-Sent Events (SSE)**, so users see text appear word-by-word instead of waiting for the full response.
-
-```python
-from fastapi.responses import StreamingResponse
-import json
-
-@app.post("/v1/completions/stream")
-async def stream_completion(request: CompletionRequest):
-    async def generate_stream():
-        model = models["default"]
-        async for token in model.stream_generate(
-            prompt=request.prompt,
-            max_tokens=request.max_tokens,
-            temperature=request.temperature,
-        ):
-            chunk = {
-                "id": f"cmpl-{uuid.uuid4().hex[:12]}",
-                "object": "text_completion.chunk",
-                "choices": [{"text": token, "finish_reason": None}],
-            }
-            yield f"data: {json.dumps(chunk)}\n\n"
-
-        # Signal end of stream
-        yield "data: [DONE]\n\n"
-
-    return StreamingResponse(
-        generate_stream(),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
-```
-
-### Client-Side Consumption
-
-```python
-import httpx
-
-async def consume_stream(prompt: str):
-    async with httpx.AsyncClient() as client:
-        async with client.stream(
-            "POST",
-            "http://localhost:8000/v1/completions/stream",
-            json={"prompt": prompt, "max_tokens": 100},
-        ) as response:
-            async for line in response.aiter_lines():
-                if line.startswith("data: ") and line != "data: [DONE]":
-                    chunk = json.loads(line[6:])
-                    print(chunk["choices"][0]["text"], end="", flush=True)
-```
-
-<div class="diagram">
-<div class="diagram-title">Streaming vs Non-Streaming Inference</div>
-<div class="compare">
-<div class="compare-side orange">
-<strong>Non-Streaming</strong><br><br>
-Client ──POST──→ Server<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(waits 3s...)<br>
-Client ←──200───  Server<br>
-&nbsp;&nbsp;{"text": "full response"}<br><br>
-• Simple implementation<br>
-• High time-to-first-token<br>
-• Good for batch jobs
-</div>
-<div class="compare-side green">
-<strong>Streaming (SSE)</strong><br><br>
-Client ──POST──→ Server<br>
-Client ←─ "The"<br>
-Client ←─ " quick"<br>
-Client ←─ " brown"<br>
-Client ←─ [DONE]<br><br>
-• Low time-to-first-token<br>
-• Better UX for chat<br>
-• Industry standard for LLMs
-</div>
-</div>
-</div>
-
----
-
-## 7.4 gRPC for High-Performance Inference
-
-For internal microservice-to-microservice calls, gRPC offers **2-10x lower latency** than REST thanks to HTTP/2 multiplexing and Protocol Buffer serialization.
-
-### Proto Definition
-
-```protobuf
-// inference.proto
-syntax = "proto3";
-
-package inference;
-
-service InferenceService {
-    rpc Predict(PredictRequest) returns (PredictResponse);
-    rpc StreamPredict(PredictRequest) returns (stream PredictChunk);
-    rpc HealthCheck(Empty) returns (HealthStatus);
-}
-
-message PredictRequest {
-    string model_id = 1;
-    repeated float input_tensor = 2;
-    repeated int32 input_shape = 3;
-    map<string, string> metadata = 4;
-}
-
-message PredictResponse {
-    repeated float output_tensor = 1;
-    repeated int32 output_shape = 2;
-    float latency_ms = 3;
-}
-
-message PredictChunk {
-    repeated float partial_output = 1;
-    bool is_final = 2;
-}
-
-message Empty {}
-
-message HealthStatus {
-    bool serving = 1;
-    string model_id = 2;
-}
-```
-
-### gRPC Server Implementation
-
-```python
-import grpc
-from concurrent import futures
-import inference_pb2
-import inference_pb2_grpc
-
-class InferenceServicer(inference_pb2_grpc.InferenceServiceServicer):
-    def __init__(self, model):
-        self.model = model
-
-    def Predict(self, request, context):
-        import numpy as np
-        input_array = np.array(request.input_tensor).reshape(request.input_shape)
-        output = self.model.predict(input_array)
-        return inference_pb2.PredictResponse(
-            output_tensor=output.flatten().tolist(),
-            output_shape=list(output.shape),
-        )
-
-def serve():
-    server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
-    inference_pb2_grpc.add_InferenceServiceServicer_to_server(
-        InferenceServicer(model), server
-    )
-    server.add_insecure_port("[::]:50051")
-    server.start()
-    server.wait_for_termination()
-```
-
-| Feature | REST (FastAPI) | gRPC |
-|---|---|---|
-| Serialization | JSON | Protocol Buffers (binary) |
-| Transport | HTTP/1.1 or HTTP/2 | HTTP/2 only |
-| Streaming | SSE / WebSocket | Native bidirectional |
-| Browser support | ✅ Native | ⚠️ Requires grpc-web proxy |
-| Latency | Higher | Lower |
-| Best for | External APIs, web clients | Internal microservices |
-
----
-
-## 7.5 API Versioning
-
-ML models evolve. Your API must support **multiple versions** without breaking existing clients.
-
-```python
-from fastapi import APIRouter
-
-# Version 1 — original response format
-v1_router = APIRouter(prefix="/v1")
-
-@v1_router.post("/completions")
-async def v1_completions(request: CompletionRequestV1):
-    return {"text": result.text, "tokens_used": result.total_tokens}
-
-# Version 2 — richer response format with usage breakdown
-v2_router = APIRouter(prefix="/v2")
-
-@v2_router.post("/completions")
-async def v2_completions(request: CompletionRequestV2):
-    return {
-        "choices": [{"text": result.text, "finish_reason": "stop"}],
-        "usage": {
-            "prompt_tokens": result.prompt_tokens,
-            "completion_tokens": result.completion_tokens,
-        },
-    }
-
-app.include_router(v1_router)
-app.include_router(v2_router)
-```
-
----
-
-## 7.6 Rate Limiting & Middleware
-
-Protect your GPU-backed endpoints from abuse.
-
-```python
-from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
-import time
-from collections import defaultdict
-
-class RateLimitMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, requests_per_minute: int = 60):
-        super().__init__(app)
-        self.rpm = requests_per_minute
-        self.requests: dict[str, list[float]] = defaultdict(list)
-
-    async def dispatch(self, request: Request, call_next):
-        client_ip = request.client.host
-        now = time.time()
-
-        # Clean old entries
-        self.requests[client_ip] = [
-            t for t in self.requests[client_ip] if now - t < 60
-        ]
-
-        if len(self.requests[client_ip]) >= self.rpm:
-            from fastapi.responses import JSONResponse
-            return JSONResponse(
-                status_code=429,
-                content={"detail": "Rate limit exceeded"},
-                headers={"Retry-After": "60"},
-            )
-
-        self.requests[client_ip].append(now)
-        response = await call_next(request)
-        return response
-
-app.add_middleware(RateLimitMiddleware, requests_per_minute=100)
-```
-
----
-
-## 7.7 Testing Your API
-
-```python
-from fastapi.testclient import TestClient
+@app.post("/v1/forecasts")
+def forecast(q: Question) -> Answer:
+    return Answer(umbrella=q.humidity > 77.5, line=77.5, model="2026-12-01")
 
 client = TestClient(app)
-
-def test_health_check():
-    response = client.get("/health")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "healthy"
-
-def test_completion_validation():
-    # Missing required field
-    response = client.post("/v1/completions", json={})
-    assert response.status_code == 422
-
-    # Temperature out of range
-    response = client.post("/v1/completions", json={
-        "prompt": "Hello",
-        "temperature": 5.0,  # max is 2.0
-    })
-    assert response.status_code == 422
-
-def test_completion_success():
-    response = client.post("/v1/completions", json={
-        "prompt": "Explain gradient descent",
-        "max_tokens": 50,
-    })
-    assert response.status_code == 200
-    data = response.json()
-    assert "text" in data
-    assert data["usage"]["total_tokens"] > 0
+ok = client.post("/v1/forecasts", json={"city": "Oslo", "humidity": 81})
+print(ok.status_code, ok.json())
+bad = client.post("/v1/forecasts", json={"city": "Oslo", "humidity": 810})
+print(bad.status_code, bad.json()["detail"][0]["loc"], bad.json()["detail"][0]["msg"])
+```
+```text
+200 {'umbrella': True, 'line': 77.5, 'model': '2026-12-01'}
+422 ['body', 'humidity'] Input should be less than or equal to 100
 ```
 
-<div class="diagram">
-<div class="diagram-title">API Design Checklist</div>
-<div class="diagram-grid">
-<div class="diagram-card green">
-<strong>✅ Request Validation</strong><br>
-Pydantic schemas with<br>
-min/max constraints on<br>
-every field.
-</div>
-<div class="diagram-card blue">
-<strong>✅ Health Endpoint</strong><br>
-GET /health returns<br>
-model status, GPU info,<br>
-uptime.
-</div>
-<div class="diagram-card purple">
-<strong>✅ Versioning</strong><br>
-/v1/ prefix on all<br>
-routes. Never break<br>
-existing clients.
-</div>
-<div class="diagram-card orange">
-<strong>✅ Rate Limiting</strong><br>
-Protect GPU endpoints<br>
-from abuse. Return 429<br>
-with Retry-After header.
-</div>
-<div class="diagram-card accent">
-<strong>✅ Error Handling</strong><br>
-Structured error responses<br>
-with error codes, not<br>
-stack traces.
-</div>
-<div class="diagram-card cyan">
-<strong>✅ Documentation</strong><br>
-OpenAPI auto-generated<br>
-at /docs. Add examples<br>
-in Pydantic schemas.
-</div>
-</div>
-</div>
+The type hints do three jobs here. They check what comes in, they shape what goes out, and they produce a description of the API that others can read and that tools can turn into client code.
 
----
+Notice `"model"` in the answer. When someone reports a strange forecast next month, you will know which version made it.
 
-## 7.8 OpenAPI & Auto-Generated Docs
+## The language of the web
 
-FastAPI generates interactive docs automatically at `/docs` (Swagger UI) and `/redoc` (ReDoc). Enhance them with examples:
+HTTP already has words for most situations. Use them, because the programs in between understand them too.
 
-```python
-class CompletionRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, max_length=8192)
-    max_tokens: int = Field(default=256, ge=1, le=4096)
+- **GET** reads. It changes nothing, so it can be repeated and stored in a cache.
+- **PUT** sets something to a value. Doing it twice is the same as once.
+- **DELETE** removes. Twice is the same as once.
+- **POST** does anything else. Twice may mean two.
 
-    model_config = {
-        "json_schema_extra": {
-            "examples": [
-                {
-                    "prompt": "Explain backpropagation in simple terms.",
-                    "max_tokens": 150,
-                }
-            ]
-        }
-    }
-```
+Addresses name things, not actions: `/cities/oslo/readings`, not `/getReadingsForCity`.
 
-> **Key takeaway**: A well-designed API is the difference between a model that sits in a notebook and a model that powers a product. Invest in schemas, versioning, streaming, and tests — your future self (and your users) will thank you.
+<div class="lab" data-lab="codes"></div>
 
----
+For errors, return a small object with a stable code for programs and a sentence for people. There is a standard shape for it, RFC 9457.
 
-*Last updated: April 2026*
+## Did it arrive?
+
+<div class="lab" data-lab="twice"></div>
+
+## Long lists and long waits
+
+Never return “all”. There will be a customer with four million rows. Return a page and a pointer to the next one. Pointers that say “after this item” stay correct when new items arrive. Page numbers do not.
+
+If work takes longer than a few seconds, accept it with 202 and give an address where the result will be. For text from a language model, stream it piece by piece.
+
+## Changing it
+
+Hyrum’s law: with enough users, **everything your API does will be relied on by somebody**, whether you promised it or not. Even the order of the fields. Even the bug.
+
+- Add, do not change. New fields are fine, if clients ignore what they do not know.
+- Never give an old name a new meaning.
+- If you must break something, open `/v2`, run both, say until when, and measure who still uses the old one.
+
+## Other doors
+
+**A Python function** is an API too, and the same rules hold. **gRPC** sends compact messages described in a contract file, and suits many small calls between your own services. **A file in an agreed place** is the simplest door of all. If the forecast is made once a day, a file is enough, and it never goes down.
+
+Before the door goes on the internet, add three things: [who may come in](18_security_best_practices.md), how often, and [a window](13_logging_monitoring_and_observability.md) to see who did.

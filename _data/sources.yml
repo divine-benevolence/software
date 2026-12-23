@@ -1,0 +1,144 @@
+sculley: {"title": "Hidden technical debt in machine learning systems", "url": "https://papers.nips.cc/paper/5656-hidden-technical-debt-in-machine-learning-systems", "by": "Sculley and others, NeurIPS", "year": 2015, "kind": "Used throughout", "note": "The small box in the middle."}
+ousterhout: {"title": "A Philosophy of Software Design", "url": "https://web.stanford.edu/~ouster/cgi-bin/aposd.php", "by": "John Ousterhout", "year": 2021, "kind": "Used throughout", "note": "Deep modules, and why less can be more."}
+dora25: {"title": "State of AI-assisted Software Development", "url": "https://dora.dev/research/2025/", "by": "DORA, Google Cloud", "year": 2025, "kind": "Used throughout", "note": "Survey of thousands of teams."}
+py315: {"title": "What’s new in Python 3.15", "url": "https://docs.python.org/3.15/whatsnew/3.15.html", "by": "Python Software Foundation", "year": 2026, "kind": "Used throughout", "note": "Lazy imports, UTF-8 by default, the sampling profiler, the JIT."}
+measured: {"title": "Measurements made for this guide", "url": "https://github.com/divine-benevolence/software/tree/main/tools", "by": "this guide", "year": 2026, "kind": "Used throughout", "note": "Four CPU cores, Python 3.13, December 2026. Best of several runs."}
+pysurvey: {"title": "Python Developers Survey 2026", "url": "https://www.jetbrains.com/lp/python-developers-survey-2026/", "by": "Python Software Foundation and JetBrains", "year": 2026, "kind": "Used throughout", "note": "Share of people who use uv."}
+progit: {"title": "Pro Git", "url": "https://git-scm.com/book/en/v2", "by": "Scott Chacon and Ben Straub", "year": 2014, "kind": "Keeping it", "note": "Free to read. Chapters 3 and 7 most of all."}
+git-docs: {"title": "Git reference", "url": "https://git-scm.com/docs", "by": "Git project", "year": 2026, "kind": "Keeping it"}
+git3: {"title": "Git breaking changes, planned for 3.0", "url": "https://git-scm.com/docs/BreakingChanges", "by": "Git project", "year": 2026, "kind": "Keeping it", "note": "SHA-256 and reftable by default."}
+trunk: {"title": "Trunk-based development", "url": "https://trunkbaseddevelopment.com/", "by": "Paul Hammant and others", "year": 2020, "kind": "Keeping it"}
+cbeams: {"title": "How to write a Git commit message", "url": "https://cbea.ms/git-commit/", "by": "Chris Beams", "year": 2014, "kind": "Keeping it"}
+gitlfs: {"title": "About large files on GitHub", "url": "https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github", "by": "GitHub", "year": 2026, "kind": "Keeping it", "note": "The 100 MB limit."}
+uv-docs: {"title": "uv documentation", "url": "https://docs.astral.sh/uv/", "by": "Astral", "year": 2026, "kind": "Keeping it", "note": "Version 0.14."}
+pep621: {"title": "PEP 621: project metadata in pyproject.toml", "url": "https://peps.python.org/pep-0621/", "by": "Cannon and others", "year": 2020, "kind": "Keeping it"}
+pep751: {"title": "PEP 751: a file format to record dependencies", "url": "https://peps.python.org/pep-0751/", "by": "Brett Cannon", "year": 2025, "kind": "Keeping it", "note": "pylock.toml."}
+pep668: {"title": "PEP 668: externally managed environments", "url": "https://peps.python.org/pep-0668/", "by": "Thomas and others", "year": 2021, "kind": "Keeping it"}
+astral-openai: {"title": "OpenAI to acquire Astral", "url": "https://openai.com/index/openai-to-acquire-astral", "by": "OpenAI", "year": 2026, "kind": "Keeping it", "note": "The tools are promised to stay open source."}
+semver: {"title": "Semantic Versioning", "url": "https://semver.org/", "by": "Tom Preston-Werner", "year": 2013, "kind": "Keeping it"}
+docker-build: {"title": "Docker: building best practices", "url": "https://docs.docker.com/build/building/best-practices/", "by": "Docker", "year": 2026, "kind": "Keeping it"}
+docker-hardened: {"title": "Docker Hardened Images", "url": "https://docs.docker.com/dhi/", "by": "Docker", "year": 2026, "kind": "Keeping it", "note": "Build and run variants."}
+oci: {"title": "OCI image specification", "url": "https://github.com/opencontainers/image-spec", "by": "Open Container Initiative", "year": 2026, "kind": "Keeping it", "note": "What an image is, exactly."}
+uv-docker: {"title": "Using uv in Docker", "url": "https://docs.astral.sh/uv/guides/integration/docker/", "by": "Astral", "year": 2026, "kind": "Keeping it"}
+torch-repro: {"title": "PyTorch: reproducibility", "url": "https://docs.pytorch.org/docs/stable/notes/randomness.html", "by": "PyTorch", "year": 2026, "kind": "Keeping it", "note": "What is and is not promised."}
+sizes-measured: {"title": "Image sizes, read from the registry", "url": "https://hub.docker.com/_/python", "by": "this guide", "year": 2026, "kind": "Keeping it", "note": "Sum of compressed layers for amd64, 23 December 2026."}
+twelve: {"title": "The twelve-factor app", "url": "https://12factor.net/config", "by": "Adam Wiggins", "year": 2011, "kind": "Keeping it", "note": "Settings in the environment."}
+pydset: {"title": "Pydantic settings", "url": "https://docs.pydantic.dev/latest/concepts/pydantic_settings/", "by": "Pydantic", "year": 2026, "kind": "Keeping it"}
+hydra-docs: {"title": "Hydra", "url": "https://hydra.cc/", "by": "Meta", "year": 2023, "kind": "Keeping it"}
+fowler-flags: {"title": "Feature toggles", "url": "https://martinfowler.com/articles/feature-toggles.html", "by": "Pete Hodgson", "year": 2017, "kind": "Keeping it"}
+xia: {"title": "Measuring program comprehension: a large-scale field study with professionals", "url": "https://xin-xia.github.io/publication/TSE17.pdf", "by": "Xia and others, IEEE TSE", "year": 2018, "kind": "Trusting it", "note": "78 developers, 3,148 hours, 58%."}
+ruff-docs: {"title": "Ruff", "url": "https://docs.astral.sh/ruff/", "by": "Astral", "year": 2026, "kind": "Trusting it"}
+pep8: {"title": "PEP 8: style guide for Python code", "url": "https://peps.python.org/pep-0008/", "by": "van Rossum and others", "year": 2001, "kind": "Trusting it"}
+mypy-docs: {"title": "mypy", "url": "https://mypy.readthedocs.io/", "by": "mypy project", "year": 2026, "kind": "Trusting it"}
+ty-docs: {"title": "ty", "url": "https://docs.astral.sh/ty/", "by": "Astral", "year": 2026, "kind": "Trusting it"}
+pytest-docs: {"title": "pytest", "url": "https://docs.pytest.org/", "by": "pytest project", "year": 2026, "kind": "Trusting it"}
+hypothesis-docs: {"title": "Hypothesis", "url": "https://hypothesis.readthedocs.io/", "by": "Hypothesis project", "year": 2026, "kind": "Trusting it"}
+mutmut-docs: {"title": "mutmut", "url": "https://github.com/boxed/mutmut", "by": "Anders Hovmöller", "year": 2026, "kind": "Trusting it"}
+flaky-google: {"title": "Flaky tests at Google and how we mitigate them", "url": "https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html", "by": "John Micco, Google", "year": 2016, "kind": "Trusting it", "note": "1.5% of runs, almost 16% of tests."}
+mltest: {"title": "The ML test score", "url": "https://research.google/pubs/the-ml-test-score-a-rubric-for-ml-production-readiness-and-technical-debt-reduction/", "by": "Breck and others, Google", "year": 2017, "kind": "Trusting it", "note": "A checklist of 28 tests."}
+checklist: {"title": "Beyond accuracy: behavioral testing of NLP models with CheckList", "url": "https://arxiv.org/abs/2005.04118", "by": "Ribeiro and others", "year": 2020, "kind": "Trusting it", "note": "Changing what must and must not matter."}
+tdd: {"title": "Test-Driven Development by Example", "url": "https://www.oreilly.com/library/view/test-driven-development/0321146530/", "by": "Kent Beck", "year": 2002, "kind": "Trusting it"}
+yuan: {"title": "Simple testing can prevent most critical failures", "url": "https://www.usenix.org/conference/osdi14/technical-sessions/presentation/yuan", "by": "Yuan and others, OSDI", "year": 2014, "kind": "Trusting it", "note": "198 failures in five systems."}
+tenacity-docs: {"title": "tenacity", "url": "https://tenacity.readthedocs.io/", "by": "tenacity project", "year": 2026, "kind": "Trusting it"}
+aws-jitter: {"title": "Exponential backoff and jitter", "url": "https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/", "by": "Marc Brooker, AWS", "year": 2015, "kind": "Trusting it", "note": "The herd, simulated."}
+py-errors: {"title": "Python tutorial: errors and exceptions", "url": "https://docs.python.org/3/tutorial/errors.html", "by": "Python Software Foundation", "year": 2026, "kind": "Trusting it"}
+bisect-docs: {"title": "git bisect", "url": "https://git-scm.com/docs/git-bisect", "by": "Git project", "year": 2026, "kind": "Trusting it"}
+agans: {"title": "Debugging: the 9 indispensable rules", "url": "https://debuggingrules.com/", "by": "David Agans", "year": 2002, "kind": "Trusting it"}
+actions-docs: {"title": "GitHub Actions", "url": "https://docs.github.com/en/actions", "by": "GitHub", "year": 2026, "kind": "Trusting it"}
+precommit-docs: {"title": "pre-commit", "url": "https://pre-commit.com/", "by": "Anthony Sottile", "year": 2026, "kind": "Trusting it"}
+prek: {"title": "prek", "url": "https://github.com/j178/prek", "by": "Jo and contributors", "year": 2026, "kind": "Trusting it", "note": "Used by CPython since January 2026."}
+semrel: {"title": "Python semantic release", "url": "https://python-semantic-release.readthedocs.io/", "by": "project contributors", "year": 2026, "kind": "Trusting it"}
+pypi-trusted: {"title": "PyPI: trusted publishers", "url": "https://docs.pypi.org/trusted-publishers/", "by": "Python Packaging Authority", "year": 2026, "kind": "Trusting it"}
+sha-pin: {"title": "GitHub Actions: secure use", "url": "https://docs.github.com/en/actions/reference/security/secure-use", "by": "GitHub", "year": 2026, "kind": "Trusting it", "note": "Pin to a full commit fingerprint."}
+owasp25: {"title": "OWASP Top 10:2025", "url": "https://owasp.org/Top10/2025/", "by": "OWASP", "year": 2025, "kind": "Trusting it"}
+gitguardian26: {"title": "The state of secrets sprawl 2026", "url": "https://www.gitguardian.com/state-of-secrets-sprawl-report-2026", "by": "GitGuardian", "year": 2026, "kind": "Trusting it", "note": "A vendor’s report about public GitHub."}
+litellm-pypi: {"title": "Incident report: LiteLLM and Telnyx on PyPI", "url": "https://blog.pypi.org/posts/2026-04-02-incident-report-litellm-telnyx-supply-chain-attack/", "by": "PyPI", "year": 2026, "kind": "Trusting it", "note": "Times and download counts."}
+cooldown-ww: {"title": "We should all be using dependency cooldowns", "url": "https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns", "by": "William Woodruff", "year": 2025, "kind": "Trusting it", "note": "Eight of ten attacks lasted under a week."}
+torch-cve: {"title": "CVE-2025-32434: remote code execution in torch.load", "url": "https://github.com/pytorch/pytorch/security/advisories/GHSA-53q9-r3pm-6pq6", "by": "PyTorch", "year": 2025, "kind": "Trusting it"}
+hf-scan: {"title": "4M models scanned: Protect AI and Hugging Face", "url": "https://huggingface.co/blog/pai-6-month", "by": "Protect AI and Hugging Face", "year": 2025, "kind": "Trusting it"}
+safetensors-gh: {"title": "safetensors", "url": "https://github.com/huggingface/safetensors", "by": "Hugging Face", "year": 2026, "kind": "Trusting it"}
+slsa: {"title": "SLSA: supply-chain levels for software artifacts", "url": "https://slsa.dev/", "by": "OpenSSF", "year": 2025, "kind": "Trusting it"}
+boundaries: {"title": "Boundaries", "url": "https://www.destroyallsoftware.com/talks/boundaries", "by": "Gary Bernhardt", "year": 2012, "kind": "Shaping it", "note": "Functional core, imperative shell."}
+py-dataclass: {"title": "Python: dataclasses", "url": "https://docs.python.org/3/library/dataclasses.html", "by": "Python Software Foundation", "year": 2026, "kind": "Shaping it"}
+pep544: {"title": "PEP 544: protocols", "url": "https://peps.python.org/pep-0544/", "by": "Levkivskyi and others", "year": 2017, "kind": "Shaping it"}
+moseley: {"title": "Out of the tar pit", "url": "https://curtclifton.net/papers/MoseleyMarks06a.pdf", "by": "Moseley and Marks", "year": 2006, "kind": "Shaping it", "note": "State as the main source of difficulty."}
+gof: {"title": "Design Patterns", "url": "https://www.oreilly.com/library/view/design-patterns-elements/0201633612/", "by": "Gamma, Helm, Johnson and Vlissides", "year": 1994, "kind": "Shaping it"}
+norvig: {"title": "Design patterns in dynamic languages", "url": "https://norvig.com/design-patterns/", "by": "Peter Norvig", "year": 1996, "kind": "Shaping it", "note": "16 of 23."}
+py-context: {"title": "Python: contextlib", "url": "https://docs.python.org/3/library/contextlib.html", "by": "Python Software Foundation", "year": 2026, "kind": "Shaping it"}
+parnas: {"title": "On the criteria to be used in decomposing systems into modules", "url": "https://doi.org/10.1145/361598.361623", "by": "David Parnas", "year": 1972, "kind": "Shaping it"}
+fowler-monolith: {"title": "Monolith first", "url": "https://martinfowler.com/bliki/MonolithFirst.html", "by": "Martin Fowler", "year": 2015, "kind": "Shaping it"}
+team-topo: {"title": "Team Topologies", "url": "https://teamtopologies.com/", "by": "Skelton and Pais", "year": 2019, "kind": "Shaping it"}
+c4: {"title": "The C4 model for drawing software architecture", "url": "https://c4model.com/", "by": "Simon Brown", "year": 2018, "kind": "Shaping it"}
+adr-nygard: {"title": "Documenting architecture decisions", "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions", "by": "Michael Nygard", "year": 2011, "kind": "Shaping it"}
+tail: {"title": "The tail at scale", "url": "https://research.google/pubs/the-tail-at-scale/", "by": "Dean and Barroso", "year": 2013, "kind": "Shaping it", "note": "Why the slowest one in a hundred matters."}
+fastapi-docs: {"title": "FastAPI", "url": "https://fastapi.tiangolo.com/", "by": "Sebastián Ramírez", "year": 2026, "kind": "Shaping it"}
+pydantic-docs: {"title": "Pydantic", "url": "https://docs.pydantic.dev/", "by": "Pydantic", "year": 2026, "kind": "Shaping it"}
+rfc9110: {"title": "RFC 9110: HTTP semantics", "url": "https://www.rfc-editor.org/rfc/rfc9110", "by": "Fielding and others", "year": 2022, "kind": "Shaping it"}
+rfc9457: {"title": "RFC 9457: problem details for HTTP APIs", "url": "https://www.rfc-editor.org/rfc/rfc9457", "by": "Nottingham and others", "year": 2023, "kind": "Shaping it"}
+stripe-idem: {"title": "Designing robust and predictable APIs with idempotency", "url": "https://stripe.com/blog/idempotency", "by": "Brandur Leach, Stripe", "year": 2017, "kind": "Shaping it"}
+hyrum: {"title": "Hyrum’s law", "url": "https://www.hyrumslaw.com/", "by": "Hyrum Wright", "year": 2012, "kind": "Shaping it"}
+grpc-docs: {"title": "gRPC", "url": "https://grpc.io/docs/", "by": "gRPC authors", "year": 2026, "kind": "Shaping it"}
+diataxis: {"title": "Diátaxis", "url": "https://diataxis.fr/", "by": "Daniele Procida", "year": 2017, "kind": "Shaping it"}
+doctest: {"title": "Python: doctest", "url": "https://docs.python.org/3/library/doctest.html", "by": "Python Software Foundation", "year": 2026, "kind": "Shaping it"}
+sphinx-docs: {"title": "Sphinx", "url": "https://www.sphinx-doc.org/", "by": "Sphinx project", "year": 2026, "kind": "Shaping it"}
+zensical: {"title": "Zensical, by the makers of Material for MkDocs", "url": "https://squidfunk.github.io/mkdocs-material/blog/2025/11/05/zensical/", "by": "Martin Donath", "year": 2025, "kind": "Shaping it"}
+goog-docs: {"title": "Google developer documentation style guide", "url": "https://developers.google.com/style", "by": "Google", "year": 2026, "kind": "Shaping it"}
+sre: {"title": "Site Reliability Engineering", "url": "https://sre.google/books/", "by": "Beyer and others, Google", "year": 2016, "kind": "Running it", "note": "Free to read. Golden signals, error budgets, reviews without blame."}
+otel-docs: {"title": "OpenTelemetry", "url": "https://opentelemetry.io/docs/", "by": "OpenTelemetry authors", "year": 2026, "kind": "Running it"}
+otel-status: {"title": "OpenTelemetry: status of each part", "url": "https://opentelemetry.io/docs/specs/status/", "by": "OpenTelemetry authors", "year": 2026, "kind": "Running it"}
+structlog-docs: {"title": "structlog", "url": "https://www.structlog.org/", "by": "Hynek Schlawack", "year": 2026, "kind": "Running it"}
+prom-docs: {"title": "Prometheus: naming and labels", "url": "https://prometheus.io/docs/practices/naming/", "by": "Prometheus authors", "year": 2026, "kind": "Running it"}
+dapper: {"title": "Dapper, a large-scale distributed systems tracing infrastructure", "url": "https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/", "by": "Sigelman and others, Google", "year": 2010, "kind": "Running it", "note": "Where spans come from."}
+py-profile: {"title": "Python: profiling", "url": "https://docs.python.org/3.15/library/profiling.html", "by": "Python Software Foundation", "year": 2026, "kind": "Running it"}
+pyspy-gh: {"title": "py-spy", "url": "https://github.com/benfred/py-spy", "by": "Ben Frederickson", "year": 2026, "kind": "Running it"}
+scalene-gh: {"title": "Scalene", "url": "https://github.com/plasma-umass/scalene", "by": "Emery Berger and others", "year": 2026, "kind": "Running it"}
+memray-gh: {"title": "Memray", "url": "https://github.com/bloomberg/memray", "by": "Bloomberg", "year": 2026, "kind": "Running it"}
+amdahl: {"title": "Validity of the single processor approach", "url": "https://doi.org/10.1145/1465482.1465560", "by": "Gene Amdahl", "year": 1967, "kind": "Running it"}
+gregg: {"title": "Systems Performance", "url": "https://www.brendangregg.com/systems-performance-2nd-edition-book.html", "by": "Brendan Gregg", "year": 2020, "kind": "Running it"}
+pep703: {"title": "PEP 703: making the global interpreter lock optional", "url": "https://peps.python.org/pep-0703/", "by": "Sam Gross", "year": 2023, "kind": "Running it"}
+pandera-docs: {"title": "Pandera", "url": "https://pandera.readthedocs.io/", "by": "Pandera project", "year": 2026, "kind": "Running it"}
+parquet-docs: {"title": "Apache Parquet", "url": "https://parquet.apache.org/docs/", "by": "Apache Software Foundation", "year": 2026, "kind": "Running it"}
+duckdb-docs: {"title": "DuckDB", "url": "https://duckdb.org/docs/", "by": "DuckDB Foundation", "year": 2026, "kind": "Running it"}
+polars-docs: {"title": "Polars", "url": "https://docs.pola.rs/", "by": "Polars", "year": 2026, "kind": "Running it"}
+kleppmann: {"title": "Designing Data-Intensive Applications", "url": "https://dataintensive.net/", "by": "Martin Kleppmann", "year": 2017, "kind": "Running it"}
+dvc-docs: {"title": "DVC", "url": "https://dvc.org/doc", "by": "DVC project", "year": 2026, "kind": "Running it"}
+leak: {"title": "Leakage and the reproducibility crisis in machine-learning-based science", "url": "https://doi.org/10.1016/j.patter.2023.100804", "by": "Kapoor and Narayanan, Patterns", "year": 2023, "kind": "Running it", "note": "294 papers in 17 fields."}
+rules-ml: {"title": "Rules of machine learning", "url": "https://developers.google.com/machine-learning/guides/rules-of-ml", "by": "Martin Zinkevich, Google", "year": 2017, "kind": "Running it", "note": "Rule 1: do not be afraid to launch without it."}
+mlflow-docs: {"title": "MLflow model registry", "url": "https://mlflow.org/docs/latest/ml/model-registry/", "by": "MLflow project", "year": 2026, "kind": "Running it", "note": "Aliases instead of stages."}
+trackio-gh: {"title": "Trackio", "url": "https://github.com/gradio-app/trackio", "by": "Hugging Face", "year": 2026, "kind": "Running it"}
+breck: {"title": "Data validation for machine learning", "url": "https://mlsys.org/Conferences/2019/doc/2019/167.pdf", "by": "Breck and others, Google", "year": 2019, "kind": "Running it"}
+psi-src: {"title": "Statistical properties of population stability index", "url": "https://scholarworks.wmich.edu/dissertations/3208/", "by": "Bilal Yurdakul", "year": 2018, "kind": "Running it", "note": "Where the usual limits come from, and why to doubt them."}
+shadow: {"title": "Knight Capital: SEC order", "url": "https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf", "by": "US Securities and Exchange Commission", "year": 2013, "kind": "Running it", "note": "What a missed server can cost."}
+little: {"title": "A proof for the queuing formula L = λW", "url": "https://doi.org/10.1287/opre.9.3.383", "by": "John Little", "year": 1961, "kind": "Working together"}
+flyvbjerg: {"title": "The empirical reality of IT project cost overruns", "url": "https://arxiv.org/abs/2210.01573", "by": "Flyvbjerg and others", "year": 2022, "kind": "Working together", "note": "5,392 projects."}
+crispdm: {"title": "CRISP-DM twenty years later", "url": "https://doi.org/10.1109/TKDE.2019.2962680", "by": "Martínez-Plumed and others", "year": 2021, "kind": "Working together"}
+shapeup: {"title": "Shape Up", "url": "https://basecamp.com/shapeup", "by": "Ryan Singer", "year": 2019, "kind": "Working together"}
+brooks: {"title": "The Mythical Man-Month", "url": "https://en.wikipedia.org/wiki/The_Mythical_Man-Month", "by": "Fred Brooks", "year": 1975, "kind": "Working together"}
+agile: {"title": "Manifesto for agile software development", "url": "https://agilemanifesto.org/", "by": "Beck and others", "year": 2001, "kind": "Working together"}
+smartbear: {"title": "Best practices for peer code review", "url": "https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/", "by": "SmartBear", "year": 2006, "kind": "Working together", "note": "A vendor’s study with Cisco: 2,500 reviews."}
+google-review: {"title": "Modern code review: a case study at Google", "url": "https://research.google/pubs/modern-code-review-a-case-study-at-google/", "by": "Sadowski and others", "year": 2018, "kind": "Working together", "note": "Nine million changes."}
+bacchelli: {"title": "Expectations, outcomes, and challenges of modern code review", "url": "https://doi.org/10.1109/ICSE.2013.6606617", "by": "Bacchelli and Bird", "year": 2013, "kind": "Working together", "note": "Microsoft."}
+conventional: {"title": "Conventional comments", "url": "https://conventionalcomments.org/", "by": "Paul Slaughter", "year": 2020, "kind": "Working together"}
+agent-review: {"title": "AI code review misses 75% of hidden vulnerabilities", "url": "https://leaddev.com/technical-direction/ai-code-review-misses-75-of-hidden-vulnerabilities", "by": "LeadDev", "year": 2026, "kind": "Working together", "note": "Report about a benchmark of 192 changes."}
+metr25: {"title": "Measuring the impact of early-2025 AI on experienced open-source developer productivity", "url": "https://arxiv.org/abs/2507.09089", "by": "METR", "year": 2025, "kind": "Working together", "note": "16 developers, 246 tasks."}
+metr26: {"title": "We are changing our developer productivity experiment design", "url": "https://metr.org/blog/2026-02-24-uplift-update/", "by": "METR", "year": 2026, "kind": "Working together", "note": "Why the newer result is uncertain."}
+agentsmd-census: {"title": "AGENTS.md", "url": "https://agents.md/", "by": "Agentic AI Foundation", "year": 2026, "kind": "Working together", "note": "The shared file format."}
+agentsmd-eth: {"title": "Evaluating AGENTS.md: are repository-level context files helpful for coding agents?", "url": "https://arxiv.org/abs/2602.11988", "by": "Gloaguen and others, ETH Zürich", "year": 2026, "kind": "Working together", "note": "No gain in success, over 20% more cost."}
+agentsmd-speed: {"title": "On the impact of AGENTS.md files on the efficiency of AI coding agents", "url": "https://arxiv.org/abs/2601.20404", "by": "Lulla and others", "year": 2026, "kind": "Working together", "note": "Less time, fewer words."}
+trifecta: {"title": "The lethal trifecta for AI agents", "url": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/", "by": "Simon Willison", "year": 2025, "kind": "Working together"}
+rulefile: {"title": "“Your AI, my shell”: prompt injection attacks on agentic AI coding editors", "url": "https://arxiv.org/abs/2509.22040", "by": "Liu and others", "year": 2025, "kind": "Working together", "note": "Orders hidden in rules files."}
+pip-docs: {"title": "pip documentation", "url": "https://pip.pypa.io/", "by": "Python Packaging Authority", "year": 2026, "kind": "Cookbooks", "note": "Version 26.3."}
+conda-docs: {"title": "conda documentation", "url": "https://docs.conda.io/", "by": "conda community", "year": 2026, "kind": "Cookbooks"}
+poetry-docs: {"title": "Poetry documentation", "url": "https://python-poetry.org/docs/", "by": "Poetry project", "year": 2026, "kind": "Cookbooks"}
+npm-docs: {"title": "npm documentation", "url": "https://docs.npmjs.com/", "by": "npm", "year": 2026, "kind": "Cookbooks"}
+gnu-core: {"title": "GNU coreutils manual", "url": "https://www.gnu.org/software/coreutils/manual/", "by": "GNU project", "year": 2026, "kind": "Cookbooks"}
+bashfaq: {"title": "Bash guide", "url": "https://mywiki.wooledge.org/BashGuide", "by": "Greg Wooledge and others", "year": 2024, "kind": "Cookbooks"}
+ssh-man: {"title": "OpenSSH manual pages", "url": "https://www.openssh.com/manual.html", "by": "OpenBSD project", "year": 2026, "kind": "Cookbooks"}
+tmux-gh: {"title": "tmux", "url": "https://github.com/tmux/tmux/wiki", "by": "tmux project", "year": 2026, "kind": "Cookbooks"}
+ripgrep: {"title": "ripgrep", "url": "https://github.com/BurntSushi/ripgrep", "by": "Andrew Gallant", "year": 2025, "kind": "Cookbooks"}
+shellcheck: {"title": "ShellCheck", "url": "https://www.shellcheck.net/", "by": "Vidar Holen", "year": 2025, "kind": "Cookbooks"}
+slurm: {"title": "Slurm quick start", "url": "https://slurm.schedmd.com/quickstart.html", "by": "SchedMD", "year": 2026, "kind": "Cookbooks"}
+vscode-docs: {"title": "Visual Studio Code documentation", "url": "https://code.visualstudio.com/docs", "by": "Microsoft", "year": 2026, "kind": "Cookbooks"}
+editorconfig: {"title": "EditorConfig", "url": "https://editorconfig.org/", "by": "EditorConfig team", "year": 2025, "kind": "Cookbooks"}
+neovim: {"title": "Neovim", "url": "https://neovim.io/", "by": "Neovim project", "year": 2026, "kind": "Cookbooks"}
+devcontainer: {"title": "Development containers", "url": "https://containers.dev/", "by": "Microsoft and others", "year": 2026, "kind": "Cookbooks"}

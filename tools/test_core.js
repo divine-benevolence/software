@@ -1,0 +1,22 @@
+/* Checks the arithmetic behind the labs, then recomputes the numbers quoted in the chapters. node tools/test_core.js */
+const C = require('../assets/js/core.js'), fs = require('fs'), path = require('path');
+let n = 0, bad = 0; const eq = (a, b, m, t = 1e-9) => { n++; const ok = typeof b === 'number' ? Math.abs(a - b) <= t : JSON.stringify(a) === JSON.stringify(b); if (!ok) { bad++; console.log('FAIL', m, a, b); } };
+eq(C.amdahl(.2, Infinity), 1.25, 'amdahl limit'); eq(C.amdahl(.5, 2), 4 / 3, 'amdahl'); eq(C.wait(.9), 10, 'queue at 90%', 1e-9); eq(C.wait(.8), 5, 'queue at 80%', 1e-9);
+eq(C.chain(.999, 8), .99202794, 'chain', 1e-7); eq(C.down(.999, 30), 43.2, 'budget', 1e-9); eq(C.any(.0005, 1000), .39354, 'flaky', 1e-4); eq(C.bisect(1000), 10, 'bisect'); eq(C.little(20, 4), 5, 'little');
+eq(C.need(.01, .02), 2316, 'sample size for 1% against 2%'); eq(C.psi([.5, .5], [.5, .5]), 0, 'psi of equal'); eq(C.psi([.5, .5], [.25, .75]), .25 * Math.log(3), 'psi', 1e-9);
+for (const [d, w] of [[0, [2, 1, 1]], [90, [2, 1, 1]], [150, [3, 2, 2]], [250, [3, 2, 3]]]) { const g = C.solve(C.db, [['frames'], ['charts']], d).got; eq([g.frames, g.charts, g.nums], w, 'solver on day ' + d); }
+{ /* the solver agrees with trying every combination */ const D = C.db, ok = (v, r) => !r || (r[0] === '<' ? v < r[1] : v >= r[1]); for (let d = 0; d <= 300; d += 10) { let best = null; for (const f of D.frames) for (const c of D.charts) for (const k of D.nums) if ([f, c, k].every(x => x.day <= d) && ok(k.v, f.needs.nums) && ok(k.v, c.needs.nums)) { const s = f.v * 100 + c.v * 10 + k.v; if (!best || s > best) best = s; } const g = C.solve(D, [['frames'], ['charts']], d).got; eq(g.frames * 100 + g.charts * 10 + g.nums, best, 'brute force day ' + d); } }
+eq(C.survive([0, 0, 0, 0]).length, 5, 'no tests'); eq(C.survive([1, 0, 0, 0]).length < 5, true, 'one test'); eq(C.survive([1, 1, 1, 1]).length, 0, 'all tests'); C.decide.tests.forEach(t => eq(C.decide.fn(t[0], t[1]), t[2], 'the true function passes ' + t[3]));
+{ const L = ['grep 500', "cut -d' ' -f3", 'sort', 'uniq -c', 'sort -rn', 'head -3'].reduce((l, k) => C.sh[k](l), C.log); eq(L.map(s => s.trim()), ['3 /pay', '2 /search', '1 /cart'], 'pipe'); }
+{ const { execSync } = require('child_process'); for (const k of ['grep 500', "cut -d' ' -f3", 'sort', 'uniq -c', 'sort -rn', 'head -3', 'wc -l']) { const out = execSync(k, { input: C.log.join('\n') + '\n', env: { ...process.env, LC_ALL: 'C' } }).toString().trimEnd().split('\n'); eq(C.sh[k](C.log), out, 'same as the real ' + k); } }
+eq(Math.max(...C.herd({ n: 1000, T: 90, back: 30, mode: 'fixed' }).h.slice(30)) === 1000, true, 'herd arrives together'); eq(Math.max(...C.herd({ n: 1000, T: 90, back: 30, mode: 'jitter' }).h.slice(30)) < 100, true, 'jitter spreads');
+{ const r = C.rebuild([{ on: ['a'], sec: 1 }, { on: ['b'], sec: 2 }, { on: [], sec: 4 }], 'b'); eq([r.rows, r.sec], [[false, true, true], 6], 'layers'); }
+{ const X = require('./fixtures.json'); for (const s in X) eq(C.vers.map(v => C.fits(v, s)), X[s], 'range ' + s + ' as in packaging'); }
+/* the wall: every tool has a chapter, a rack and a drawing */
+const root = path.join(__dirname, '..'), T = fs.readFileSync(root + '/_data/tools.yml', 'utf8').split('\n').filter(l => l.startsWith('- {')), W = fs.readFileSync(root + '/assets/js/wall.js', 'utf8'), ids = new Set();
+for (const l of T) { const g = k => (l.match(new RegExp('\\b' + k + ': ([^,}]+)')) || [])[1]; eq(ids.has(g('id')), false, 'tool id twice ' + g('id')); ids.add(g('id')); eq(fs.existsSync(`${root}/${g('u')}.md`), true, 'chapter of ' + g('id')); eq(W.includes(`    ${g('i')}: '`), true, 'drawing of ' + g('id')); }
+const vers = JSON.parse(fs.readFileSync(root + '/_data/versions.json')).v; for (const l of T) if (/ pk: /.test(l)) eq(!!vers[l.match(/id: (\w+)/)[1]], true, 'version of ' + l.slice(0, 30));
+/* a claim in a page: <!--n:expression=value--> */
+let claims = 0; const labs = f => (fs.readFileSync(root + '/' + f, 'utf8').match(/data-lab="/g) || []).length, tools = T.length;
+for (const f of fs.readdirSync(root).filter(f => f.endsWith('.md'))) for (const m of fs.readFileSync(root + '/' + f, 'utf8').matchAll(/<!--n:(.+?)=(-?[\d.]+)-->/g)) { claims++; const v = eval(m[1]), d = (m[2].split('.')[1] || '').length; eq(v, +m[2], `${f}: ${m[1]}`, .5 * 10 ** -d * 1.02); }
+console.log(bad ? bad + ' failed' : `${n} checks passed, ${claims} of them numbers quoted in chapters; ${tools} tools on the wall`); process.exit(bad ? 1 : 0);

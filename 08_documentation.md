@@ -1,584 +1,116 @@
-[← Back to Table of Contents](./README.md)
-
-# Chapter 8 — Documentation
-
-> "Documentation is a love letter that you write to your future self." — Damian Conway
-
-The best ML code in the world is useless if nobody — including future-you — can understand how to use it. This chapter covers the science of documentation: what types exist, how to write each one, and how to automate the boring parts.
-
 ---
+title: Write it down
+tease: "Four kinds of page, a README that works, and decisions with reasons."
+dek: People do not read documentation. They look for one thing, find it or give up. Write for that person.
+hero: compass
+quiz:
+  - q: "Your tutorial has a table of all options in step 2. What is wrong?"
+    a: "Two kinds of page are mixed. A learner cannot use the table yet and loses the thread. Link to a reference page."
+  - q: "How do you keep examples from going stale?"
+    a: "Run them. Let CI execute every example and compare the output. An example that is never run is wrong sooner or later."
+  - q: "What belongs in a decision record that is not in the code?"
+    a: "The choices you did not take, and why. The code only shows the winner."
+ten: |
+  You get a new board game. First you want someone to play one round with you. Later you want to look up one rule, fast, in the middle of the game. And one evening you wonder why the game is made like that at all.
 
-## 8.1 The Diátaxis Framework
-
-The [Diátaxis framework](https://diataxis.fr) classifies documentation into four types based on **what the reader needs**.
-
-<div class="diagram">
-<div class="diagram-title">Diátaxis — Four Types of Documentation</div>
-<div class="diagram-grid">
-<div class="diagram-card green">
-<strong>📖 Tutorial</strong><br>
-<em>Learning-oriented</em><br><br>
-"Follow these steps to fine-tune a model."<br><br>
-Holds the reader's hand. Always works end-to-end.
-</div>
-<div class="diagram-card blue">
-<strong>🔧 How-To Guide</strong><br>
-<em>Task-oriented</em><br><br>
-"How to deploy a model to Kubernetes."<br><br>
-Assumes competence. Goal-directed, not explanatory.
-</div>
-<div class="diagram-card purple">
-<strong>💡 Explanation</strong><br>
-<em>Understanding-oriented</em><br><br>
-"Why we use mixed precision training."<br><br>
-Discusses concepts, tradeoffs, architecture decisions.
-</div>
-<div class="diagram-card orange">
-<strong>📋 Reference</strong><br>
-<em>Information-oriented</em><br><br>
-"TrainingConfig accepts these 12 parameters."<br><br>
-Complete, accurate, terse. Auto-generated when possible.
-</div>
-</div>
-</div>
-
-| Aspect | Tutorial | How-To | Explanation | Reference |
-|---|---|---|---|---|
-| **Reader needs** | To learn | To accomplish | To understand | To look up |
-| **Author focus** | Guided steps | Problem → solution | Concepts & context | Completeness |
-| **Examples** | "Your first training run" | "Add a custom metric" | "How attention works" | "API parameter list" |
-| **Maintenance cost** | High (must stay runnable) | Medium | Low | Auto-generate! |
-
+  Those are different wishes, and one booklet that mixes them all makes everyone cross.
+try: "Write the instructions for a game you know on one card. Give the card and the game to people who do not know it, and say nothing. Write down every question they ask. Those are the missing sentences."
+src: [diataxis, adr-nygard, doctest, sphinx-docs, zensical, goog-docs]
 ---
+## Four kinds of page
 
-## 8.2 Docstring Conventions
+Daniele Procida’s Diátaxis starts from the reader. Is she learning, or working? Does she need steps, or knowledge? That gives four kinds of page, and each is good at only one thing.
 
-Python has two major docstring styles. **Pick one and enforce it project-wide.**
+<div class="lab" data-lab="four"></div>
 
-### Google Style (Recommended for ML)
+A small project does not need four folders. It needs you to know which kind you are writing at the moment.
 
-```python
-def train_epoch(
-    model: nn.Module,
-    dataloader: DataLoader,
-    optimizer: torch.optim.Optimizer,
-    device: str = "cuda",
-) -> dict[str, float]:
-    """Train the model for one epoch.
+## The README
 
-    Iterates over the full dataloader, computes loss, and updates
-    model parameters. Returns training metrics for the epoch.
-
-    Args:
-        model: The neural network to train. Must be in train mode.
-        dataloader: Iterable of (input, target) batches.
-        optimizer: Optimizer with parameters already registered.
-        device: Device to move batches to. Defaults to "cuda".
-
-    Returns:
-        Dictionary with keys "loss", "accuracy", and "learning_rate".
-
-    Raises:
-        RuntimeError: If model is in eval mode.
-        torch.cuda.OutOfMemoryError: If batch size exceeds GPU memory.
-
-    Example:
-        >>> model = MyModel().to("cuda").train()
-        >>> optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
-        >>> metrics = train_epoch(model, train_loader, optimizer)
-        >>> print(f"Loss: {metrics['loss']:.4f}")
-    """
-```
-
-### NumPy Style
-
-```python
-def compute_metrics(
-    predictions: np.ndarray,
-    targets: np.ndarray,
-    threshold: float = 0.5,
-) -> dict[str, float]:
-    """
-    Compute classification metrics for model evaluation.
-
-    Parameters
-    ----------
-    predictions : np.ndarray
-        Model output probabilities, shape (n_samples,).
-    targets : np.ndarray
-        Ground truth binary labels, shape (n_samples,).
-    threshold : float, optional
-        Classification threshold, by default 0.5.
-
-    Returns
-    -------
-    dict[str, float]
-        Dictionary containing 'accuracy', 'precision', 'recall', 'f1'.
-
-    Notes
-    -----
-    Uses micro-averaging for multi-class extension.
-
-    Examples
-    --------
-    >>> preds = np.array([0.9, 0.2, 0.8, 0.3])
-    >>> targets = np.array([1, 0, 1, 0])
-    >>> metrics = compute_metrics(preds, targets)
-    >>> metrics['accuracy']
-    1.0
-    """
-```
-
-<div class="diagram">
-<div class="diagram-title">Docstring Style Comparison</div>
-<div class="compare">
-<div class="compare-side green">
-<strong>Google Style</strong><br><br>
-Args:<br>
-&nbsp;&nbsp;param: Description here.<br>
-Returns:<br>
-&nbsp;&nbsp;Description of return value.<br>
-Raises:<br>
-&nbsp;&nbsp;ErrorType: When it happens.<br><br>
-✅ Compact, readable<br>
-✅ Used by TensorFlow, JAX<br>
-✅ Works well with Sphinx
-</div>
-<div class="compare-side blue">
-<strong>NumPy Style</strong><br><br>
-Parameters<br>
-----------<br>
-param : type<br>
-&nbsp;&nbsp;Description here.<br>
-Returns<br>
--------<br>
-type<br>
-&nbsp;&nbsp;Description of return value.<br><br>
-✅ More structured<br>
-✅ Used by NumPy, SciPy, scikit-learn<br>
-✅ Easier to scan for long param lists
-</div>
-</div>
-</div>
-
----
-
-## 8.3 Inline Comments — Best Practices
-
-Comments should explain **why**, not **what**.
-
-```python
-# ❌ BAD — States the obvious
-# Increment the counter by 1
-counter += 1
-
-# ❌ BAD — Paraphrases the code
-# Set learning rate to 3e-4
-lr = 3e-4
-
-# ✅ GOOD — Explains non-obvious reasoning
-# Use 3e-4 as per Karpathy's "the most common LR" — works well for
-# AdamW with transformers when combined with cosine decay.
-lr = 3e-4
-
-# ✅ GOOD — Explains a workaround
-# Clamp logits to [-100, 100] to prevent NaN in cross-entropy loss
-# when using mixed precision. See: github.com/pytorch/pytorch/issues/12345
-logits = logits.clamp(-100, 100)
-
-# ✅ GOOD — Documents a known issue
-# TODO(alex): This loads the full dataset into memory. Switch to
-# streaming for datasets > 50GB. Tracked in JIRA-1234.
-data = load_dataset(path)
-```
-
----
-
-## 8.4 Sphinx — The Python Standard
-
-Sphinx generates beautiful HTML documentation from reStructuredText or Markdown.
-
-### Quick Setup
-
-```bash
-# Install Sphinx and extensions
-pip install sphinx sphinx-rtd-theme sphinx-autodoc-typehints myst-parser
-
-# Initialize in your project
-cd docs/
-sphinx-quickstart --sep --project "MLPlatform" --author "ML Team"
-```
-
-### Sphinx Configuration
-
-```python
-# docs/conf.py
-project = "MLPlatform"
-author = "ML Team"
-release = "1.0.0"
-
-extensions = [
-    "sphinx.ext.autodoc",
-    "sphinx.ext.napoleon",         # Google/NumPy docstring support
-    "sphinx.ext.viewcode",         # Links to source code
-    "sphinx_autodoc_typehints",    # Type hints in docs
-    "myst_parser",                 # Markdown support
-    "sphinx.ext.doctest",          # Run docstring examples
-]
-
-# Napoleon settings for Google-style docstrings
-napoleon_google_docstring = True
-napoleon_numpy_docstring = False
-napoleon_include_init_with_doc = True
-
-# Theme
-html_theme = "sphinx_rtd_theme"
-html_theme_options = {
-    "navigation_depth": 3,
-    "collapse_navigation": False,
-}
-
-# Support both .rst and .md files
-source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
-```
-
-### Auto-Generate API Docs
-
-```bash
-# Generate .rst stubs from source code
-sphinx-apidoc -o docs/api/ src/mlplatform/ --force --module-first
-
-# Build HTML
-cd docs/ && make html
-```
-
----
-
-## 8.5 MkDocs with Material Theme
-
-MkDocs is the **modern alternative** to Sphinx — Markdown-native, faster to set up, and the Material theme is gorgeous.
-
-### Installation
-
-```bash
-pip install mkdocs-material mkdocstrings[python] mkdocs-gen-files
-```
-
-### MkDocs Configuration
-
-```yaml
-# mkdocs.yml
-site_name: ML Platform Documentation
-site_url: https://mlplatform.example.com/docs
-repo_url: https://github.com/org/mlplatform
-
-theme:
-  name: material
-  palette:
-    - scheme: default
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
-    - scheme: slate
-      primary: indigo
-      accent: indigo
-      toggle:
-        icon: material/brightness-4
-        name: Switch to light mode
-  features:
-    - navigation.tabs
-    - navigation.sections
-    - navigation.expand
-    - content.code.copy
-    - content.code.annotate
-    - search.suggest
-    - search.highlight
-
-plugins:
-  - search
-  - mkdocstrings:
-      handlers:
-        python:
-          options:
-            docstring_style: google
-            show_source: true
-            show_root_heading: true
-
-markdown_extensions:
-  - pymdownx.highlight:
-      anchor_linenums: true
-  - pymdownx.superfences
-  - pymdownx.tabbed:
-      alternate_style: true
-  - admonition
-  - pymdownx.details
-
-nav:
-  - Home: index.md
-  - Tutorials:
-    - Quick Start: tutorials/quickstart.md
-    - Fine-Tuning: tutorials/fine-tuning.md
-  - How-To Guides:
-    - Deploy to K8s: guides/deploy-k8s.md
-    - Custom Metrics: guides/custom-metrics.md
-  - API Reference: api/
-  - Architecture:
-    - ADRs: architecture/decisions/
-```
-
-### Building and Serving
-
-```bash
-# Local development with hot reload
-mkdocs serve
-
-# Build static site
-mkdocs build
-
-# Deploy to GitHub Pages
-mkdocs gh-deploy
-```
-
-<div class="diagram">
-<div class="diagram-title">Documentation Tool Comparison</div>
-<div class="compare">
-<div class="compare-side purple">
-<strong>Sphinx</strong><br><br>
-• reStructuredText native<br>
-• Mature ecosystem<br>
-• Rich cross-references<br>
-• Best for large API docs<br>
-• Used by Python, PyTorch<br>
-• Steeper learning curve
-</div>
-<div class="compare-side green">
-<strong>MkDocs + Material</strong><br><br>
-• Markdown native<br>
-• Beautiful default theme<br>
-• Fast setup & build<br>
-• Best for project docs<br>
-• Used by FastAPI, Pydantic<br>
-• Easy to contribute to
-</div>
-</div>
-</div>
-
----
-
-## 8.6 Architecture Decision Records (ADRs)
-
-ADRs capture **why** architectural decisions were made. Six months later, when someone asks "why do we use Ray instead of Dask?", the ADR has the answer.
-
-### ADR Template
+Someone arrives from a search and gives you thirty seconds. Answer in this order.
 
 ```markdown
-# ADR-003: Use Ray for Distributed Training
+# Umbrella
 
-## Status
-Accepted (2025-03-15)
+Tells you whether to take an umbrella today, from the humidity
+at your nearest weather station. Not a weather model.
 
-## Context
-We need to scale training beyond a single GPU node. Our options are:
-1. PyTorch DDP (built-in)
-2. Ray Train (orchestration layer)
-3. DeepSpeed (ZeRO optimization)
-4. Horovod (legacy)
+## Try it
+    uvx umbrella Oslo
+    umbrella (humidity 81%, line 77.5%)
 
-## Decision
-We will use **Ray Train** as our distributed training orchestrator,
-with DeepSpeed as the optimization backend.
+## Good to know
+- Works for Norway only. Other countries: see #12.
+- Forecasts are for the next 6 hours.
 
-## Rationale
-- Ray Train provides fault tolerance and elastic scaling
-- Integrates with our existing Ray Serve deployment
-- DeepSpeed ZeRO-3 enables training models larger than GPU memory
-- PyTorch DDP alone lacks fault tolerance for multi-day runs
-- Horovod is in maintenance mode
-
-## Consequences
-- **Positive**: Unified platform for training + serving
-- **Positive**: Automatic recovery from node failures
-- **Negative**: Additional operational complexity (Ray cluster)
-- **Negative**: Team needs Ray training (estimated 1 week)
-
-## Alternatives Considered
-See context above. Full evaluation matrix in doc/eval/distributed-training.md
+## Change it
+`make setup`, `make test`. How it is built: docs/how-it-works.md
+Questions: open an issue.
 ```
 
-### ADR File Naming
+What it is. What it is **not**. One command that works, with its output. Limits. Where to go next. Then test it: give it to someone with a clean laptop, and be silent.
 
-```
-docs/architecture/decisions/
-├── 001-use-pytorch-over-tensorflow.md
-├── 002-adopt-pydantic-for-configs.md
-├── 003-use-ray-for-distributed-training.md
-├── 004-model-versioning-with-dvc.md
-└── README.md   # Index of all ADRs
-```
-
----
-
-## 8.7 README-Driven Development
-
-Write the README **before** writing the code. This forces you to think about the user experience first.
-
-### ML Project README Template
-
-```markdown
-# 🚀 ProjectName
-
-One-sentence description of what this does and why it matters.
-
-## Quick Start
-
-​```bash
-pip install projectname
-​```
-
-​```python
-from projectname import Model
-
-model = Model.from_pretrained("our-model-v1")
-result = model.predict("Hello, world!")
-print(result)
-​```
-
-## Features
-
-- ⚡ Fast inference (< 50ms on CPU)
-- 🎯 State-of-the-art accuracy on benchmark X
-- 📦 Simple pip install, no CUDA required for inference
-
-## Installation
-
-​```bash
-# CPU only
-pip install projectname
-
-# With GPU support
-pip install projectname[gpu]
-​```
-
-## Usage
-
-### Training
-​```bash
-python -m projectname.train --config configs/base.yaml
-​```
-
-### Evaluation
-​```bash
-python -m projectname.eval --checkpoint runs/best/model.pt
-​```
-
-## Model Zoo
-
-| Model | Params | Accuracy | Download |
-|-------|--------|----------|----------|
-| base  | 110M   | 92.3%    | [link]() |
-| large | 340M   | 95.1%    | [link]() |
-
-## Contributing
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md)
-
-## License
-
-Apache 2.0
-```
-
----
-
-## 8.8 Documentation Testing with doctest
-
-Docstrings with examples can be **automatically tested** to ensure they stay accurate.
+## Examples that cannot lie
 
 ```python
-def cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
-    """Compute cosine similarity between two vectors.
+import doctest
 
-    Args:
-        a: First vector.
-        b: Second vector.
+def to_percent(value: float) -> float:
+    """Turn a share into percent. Values above 1 are already percent.
 
-    Returns:
-        Cosine similarity in [-1, 1].
-
-    Example:
-        >>> import numpy as np
-        >>> cosine_similarity(np.array([1, 0]), np.array([1, 0]))
-        1.0
-        >>> cosine_similarity(np.array([1, 0]), np.array([0, 1]))
-        0.0
-        >>> round(cosine_similarity(np.array([1, 1]), np.array([1, 0])), 4)
-        0.7071
+    >>> to_percent(0.71)
+    71.0
+    >>> to_percent(71)
+    71
+    >>> to_percent(1)
+    1
     """
-    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+    return round(value * 100, 6) if value <= 1 else value
+
+result = doctest.run_docstring_examples(to_percent, globals(), name="to_percent")
+```
+```text
+**********************************************************************
+File "__main__", line 10, in to_percent
+Failed example:
+    to_percent(1)
+Expected:
+    1
+Got:
+    100
 ```
 
-```bash
-# Run doctests
-python -m doctest src/mlplatform/utils.py -v
+The machine read the examples and compared. The last one fails, and it shows more than a typo: a function that *guesses* the unit has no right answer for 1. The documentation found a design mistake.
 
-# Or with pytest
-pytest --doctest-modules src/
+Every example in this guide is run the same way, and the output you see is what came out.
+
+## Docstrings
+
+Say what the caller needs: what it does in one line, units, what happens in odd cases, what it raises. Do not repeat the types, they are in the signature. If a docstring needs a page, the function does too much.
+
+## Decisions
+
+```markdown
+# 3. Use a humidity line instead of a neural network
+2026-12-01, accepted
+
+We need a yes or no per city each morning. We have two years of
+readings from 40 stations.
+
+A line per city is right on 81 days of 100. A small network was
+right on 83. The difference is within the noise of our test, and
+nobody on the team could explain its mistakes to a customer.
+
+We use the line. We lose the possible two points, and any use of
+wind or pressure. We look at this again when we have five years.
 ```
 
-### Integration in CI
+One page, with a date, never changed afterwards. If you decide differently later, write number 9, which replaces number 3. The figures in this example are invented. The form, proposed by Michael Nygard in 2011, is widely used.
 
-```yaml
-# .github/workflows/docs.yml
-name: Documentation
-on: [push, pull_request]
+## Tools
 
-jobs:
-  docs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -e ".[docs]"
-      - run: pytest --doctest-modules src/
-      - run: mkdocs build --strict  # Fail on warnings
-```
+Markdown files next to the code are enough for a long time. When you need a site with search, **Sphinx** is strong for Python references. **MkDocs** with the Material theme was the friendly choice for years. Its makers now only repair it and put their work into a successor, **Zensical**, which reads the same settings file. For a new project, look at that first.
 
----
+## A new reader
 
-## 8.9 The Documentation Workflow
-
-<div class="diagram">
-<div class="diagram-title">Documentation as Part of Development</div>
-<div class="cycle">
-<div class="cycle-step green">Write README<br>(before code)</div>
-<div class="cycle-arrow">→</div>
-<div class="cycle-step blue">Write docstrings<br>(with code)</div>
-<div class="cycle-arrow">→</div>
-<div class="cycle-step purple">Generate API docs<br>(automated)</div>
-<div class="cycle-arrow">→</div>
-<div class="cycle-step orange">Write guides<br>(after release)</div>
-<div class="cycle-arrow">→</div>
-<div class="cycle-step accent">Review & update<br>(ongoing)</div>
-<div class="cycle-arrow">↺</div>
-</div>
-</div>
-
-> **The cardinal rule**: If you change the code, update the docs in the same PR. Documentation that's out of sync is worse than no documentation — it actively misleads.
-
-### Documentation Checklist
-
-| ✅ | Item | Who |
-|---|---|---|
-| ☐ | README updated | PR author |
-| ☐ | Docstrings on all public functions | PR author |
-| ☐ | ADR for architectural changes | Tech lead |
-| ☐ | Changelog entry | PR author |
-| ☐ | doctests pass | CI |
-| ☐ | Docs build without warnings | CI |
-
----
-
-*Last updated: April 2026*
+Coding agents read your documentation too, and they follow it literally. A wrong command in the README costs a person five minutes of doubt. An agent will run it. [Chapter 21](coding_agents.md) is about writing for them.

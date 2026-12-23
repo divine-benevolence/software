@@ -1,625 +1,97 @@
-[← Back to Table of Contents](./README.md)
-
-# Chapter 20 — ML System Design
-
-> "The hard part of ML isn't the model — it's everything around the model." — D. Sculley et al., "Hidden Technical Debt in Machine Learning Systems"
-
-Building ML systems that work reliably in production requires far more than training a good model. This chapter covers the end-to-end design of ML systems — from experiment tracking through deployment, monitoring, and the organizational practices that make it all work at scale.
-
 ---
+title: A model in production
+tease: "Around the model: serving, comparing, releasing, watching, going back."
+dek: The model is a small part of the machine. Most of what goes wrong is in the rest, and it goes wrong quietly.
+hero: blackbox
+quiz:
+  - q: "Offline the new model is better. Online it is worse. Name two likely reasons."
+    a: "The inputs are prepared differently in the two places. Or the test data came from what the old model chose to show, which is not what the new one will meet."
+  - q: "The inputs have drifted. Should you retrain at once?"
+    a: "First look why. A broken sensor also looks like drift, and retraining would teach the model the broken values. Repair the sensor."
+  - q: "What do you need in order to go back to the old model in a minute?"
+    a: "The old version still stored and still fitting the current inputs, a pointer that says which version is active, and someone who has tried it before."
+ten: |
+  You teach a parrot to say “rain!” when the sky is dark. It works well. You are proud and go away for a year.
 
-## 20.1 The ML System Landscape
-
-<div class="diagram">
-  <div class="diagram-title">Comprehensive ML System Architecture</div>
-  <div class="flow">
-    <div class="flow-node cyan">Data Sources</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node green">Data Pipeline (Ingestion, Validation)</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node blue">Feature Store (Offline + Online)</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node purple">Training Pipeline (Experiments, HPO)</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node orange">Model Registry (Versioning, Approval)</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node accent">Serving Infrastructure (API, Batch)</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node teal">Monitoring (Drift, Performance, Alerts)</div>
-  </div>
-</div>
-
-> **Key insight:** The model code is typically less than 5% of a production ML system. The rest is data pipelines, feature engineering, serving infrastructure, monitoring, and operational tooling.
-
+  In that year someone paints the window blue. The parrot looks out, the sky is never dark, and it never says rain. It is not broken. It is doing exactly what it learned. Someone should have looked in now and then and asked: is it still right?
+try: "Guess every morning whether it will rain and write it down. In the evening write what happened. After two weeks, count. Now you are watching a model in production."
+src: [sculley, rules-ml, mlflow-docs, breck, psi-src, shadow, trackio-gh]
 ---
+In 2015 a group at Google described what it costs to live with machine learning. Their drawing, above, became famous, because everyone recognised it. The learning code is the small box.
 
-## 20.2 Experiment Tracking
+## Begin without a model
 
-Experiment tracking records every training run's parameters, metrics, artifacts, and environment — enabling reproducibility and systematic comparison.
+First rule of Google’s own list: **do not be afraid to launch without machine learning**. Our line, “above 77.5% take an umbrella”, is a start. It gives you the whole machine around it, and a score that a real model has to beat.
 
-### Weights & Biases (W&B)
+Then write one sentence about the use: *who does what differently because of this forecast, and what does a mistake cost?* It decides which [metric](https://divine-benevolence.github.io/metrics/) counts, how fast the answer must be, and whether you need a model at all.
+
+## Now, or in advance?
+
+| | Computed in advance | Computed on request |
+| --- | --- | --- |
+| Works when | You know the questions: one forecast per city per day | You do not: a text, a photo |
+| If the model is down | Yesterday’s table still answers | Nothing answers |
+| Cost | You also compute what nobody asks for | Machines must be ready for the busiest minute |
+
+People jump to the second. If the first is possible, it is far easier to run.
+
+## The same recipe in both places
+
+The most common silent bug has a name: **training-serving skew**. In training, humidity was averaged over the day. In the service, someone took the last value. No error, just worse forecasts. Use one function for both, in one package. And log what the service really fed to the model, so that you can compare.
+
+## Remember every run
+
+For each training run keep the version of the code, the version of the data, the final settings, the scores and the resulting file. A table does it at first. **MLflow**, **Weights & Biases** and **Trackio** do it for a team.
+
+A **registry** is a list of finished models. The service asks for a name, not a file:
 
 ```python
-import wandb
-import torch
+import logging, os, tempfile, warnings
+warnings.filterwarnings("ignore"); logging.disable(logging.CRITICAL)
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+from mlflow import MlflowClient
+db = "sqlite:///" + tempfile.mkdtemp() + "/m.db"
+client = MlflowClient(tracking_uri=db, registry_uri=db)
+client.create_registered_model("umbrella")
+for line in (80, 77.5):
+    client.create_model_version("umbrella", source=f"/models/line-{line}", tags={"line": str(line)})
 
-wandb.init(
-    project="fraud-detection",
-    config={
-        "learning_rate": 1e-3,
-        "batch_size": 256,
-        "architecture": "transformer-small",
-        "dataset_version": "v2.3",
-        "epochs": 50,
-    },
-)
-
-for epoch in range(wandb.config.epochs):
-    train_loss = train_one_epoch(model, train_loader, optimizer)
-    val_metrics = evaluate(model, val_loader)
-
-    wandb.log({
-        "epoch": epoch,
-        "train/loss": train_loss,
-        "val/accuracy": val_metrics["accuracy"],
-        "val/precision": val_metrics["precision"],
-        "val/recall": val_metrics["recall"],
-        "val/auc_roc": val_metrics["auc_roc"],
-        "learning_rate": optimizer.param_groups[0]["lr"],
-    })
-
-    if val_metrics["auc_roc"] > best_auc:
-        best_auc = val_metrics["auc_roc"]
-        torch.save(model.state_dict(), "best_model.pt")
-        wandb.save("best_model.pt")
-
-wandb.finish()
+client.set_registered_model_alias("umbrella", "champion", "1")
+print("serving version", client.get_model_version_by_alias("umbrella", "champion").version)
+client.set_registered_model_alias("umbrella", "champion", "2")
+print("serving version", client.get_model_version_by_alias("umbrella", "champion").version)
+```
+```text
+serving version 1
+serving version 2
 ```
 
-### MLflow
+Moving the name is the release. Moving it back is the way home. Older texts use MLflow’s “stages” for this. They have been discouraged since version 2.9.
 
-```python
-import mlflow
-import mlflow.sklearn
-from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.metrics import accuracy_score, roc_auc_score
+## Let a few go first
 
-mlflow.set_experiment("fraud-detection")
+Three careful ways to change a model, from safest to most telling.
 
-with mlflow.start_run(run_name="gbm-baseline"):
-    # Log parameters
-    params = {"n_estimators": 200, "max_depth": 6, "learning_rate": 0.1}
-    mlflow.log_params(params)
+- **Shadow.** The new model gets every request, and its answers are only written down.
+- **Canary.** A small share of users really gets the new answers.
+- **A/B test.** Two groups for long enough to measure what you care about, not only errors.
 
-    # Train
-    model = GradientBoostingClassifier(**params)
-    model.fit(X_train, y_train)
+<div class="lab" data-lab="canary"></div>
 
-    # Evaluate and log metrics
-    y_pred = model.predict(X_test)
-    y_proba = model.predict_proba(X_test)[:, 1]
-    mlflow.log_metrics({
-        "accuracy": accuracy_score(y_test, y_pred),
-        "auc_roc": roc_auc_score(y_test, y_proba),
-    })
+In 2012 a trading firm, Knight Capital, put new software on its servers by hand and missed one. A setting that had been given a new meaning woke up old code there. It took about 45 minutes to stop, and the loss was 440 million dollars. Release by machine, to a few first, and know how to stop.
 
-    # Log model artifact
-    mlflow.sklearn.log_model(model, "model")
+## The world moves
 
-    # Log training data hash for reproducibility
-    mlflow.log_param("data_hash", hashlib.md5(X_train.tobytes()).hexdigest())
-```
+<div class="lab" data-lab="drift"></div>
 
-| Feature | W&B | MLflow |
-|---|---|---|
-| Hosting | Cloud (free tier) or self-hosted | Self-hosted or Databricks |
-| Visualization | Excellent built-in dashboards | Good, extensible |
-| Collaboration | Team features, reports | Basic |
-| Model registry | ✅ Yes | ✅ Yes |
-| Artifact tracking | ✅ Yes | ✅ Yes |
-| Cost | Free for individuals | Open source |
+Watch three things. **Inputs**: do they still look like the training data? **Outputs**: does it suddenly say “umbrella” every day? **Truth**: when the real answer arrives, was it right? Only the last one measures quality. The first two are early warnings, and they often ring for nothing.
 
----
+Retrain when it helps, not because it is Monday. Every retrained model goes through the same gate as a new one: is it better than the current one, on recent data, in every group that matters?
 
-## 20.3 Model Registry Patterns
+## When the model is a language model
 
-A model registry is a centralized store for trained models with versioning, metadata, and promotion workflows.
+The same machine, with some parts larger. You do not own the model, so pin its version, because the maker will retire it. Prompts are code: keep them in Git, review them, test them. There is seldom one right answer, so you need a [set of examples and a way to judge](https://divine-benevolence.github.io/evals/). Cost and waiting time grow with the length of the text, as the [inference guide](https://divine-benevolence.github.io/inference/) explains.
 
-```python
-# MLflow Model Registry workflow
-import mlflow
+## When it goes wrong
 
-# Register a model from an experiment run
-model_uri = f"runs:/{run_id}/model"
-model_version = mlflow.register_model(model_uri, "fraud-detector")
-
-# Transition through stages
-client = mlflow.tracking.MlflowClient()
-
-# Stage 1: Staging — for integration testing
-client.transition_model_version_stage(
-    name="fraud-detector",
-    version=model_version.version,
-    stage="Staging",
-)
-
-# Stage 2: Production — after validation
-client.transition_model_version_stage(
-    name="fraud-detector",
-    version=model_version.version,
-    stage="Production",
-)
-
-# Load the production model for serving
-model = mlflow.pyfunc.load_model("models:/fraud-detector/Production")
-```
-
-<div class="diagram">
-  <div class="diagram-title">Model Lifecycle in the Registry</div>
-  <div class="flow">
-    <div class="flow-node green">Training Complete</div>
-    <div class="flow-arrow">→</div>
-    <div class="flow-node blue">Registered (None)</div>
-    <div class="flow-arrow">→ auto-eval</div>
-    <div class="flow-node purple">Staging</div>
-    <div class="flow-arrow">→ human approval</div>
-    <div class="flow-node orange">Production (Canary)</div>
-    <div class="flow-arrow">→ metrics OK</div>
-    <div class="flow-node accent">Production (Full)</div>
-    <div class="flow-arrow">→ new version</div>
-    <div class="flow-node teal">Archived</div>
-  </div>
-</div>
-
----
-
-## 20.4 Feature Stores
-
-Feature stores solve the **training/serving skew** problem by providing a single source of truth for feature definitions and computation.
-
-```python
-# Feast feature store definition
-from feast import Entity, FeatureView, Field, FileSource
-from feast.types import Float32, Int64
-from datetime import timedelta
-
-# Define entity
-user = Entity(name="user_id", join_keys=["user_id"])
-
-# Define data source
-user_stats_source = FileSource(
-    path="data/user_stats.parquet",
-    timestamp_field="event_timestamp",
-)
-
-# Define feature view
-user_features = FeatureView(
-    name="user_transaction_features",
-    entities=[user],
-    ttl=timedelta(days=1),
-    schema=[
-        Field(name="total_transactions_7d", dtype=Int64),
-        Field(name="avg_amount_30d", dtype=Float32),
-        Field(name="max_amount_30d", dtype=Float32),
-        Field(name="unique_merchants_7d", dtype=Int64),
-    ],
-    source=user_stats_source,
-    online=True,  # Materialize to online store for serving
-)
-```
-
-```python
-# Training: get historical features (point-in-time correct)
-from feast import FeatureStore
-
-store = FeatureStore(repo_path="feature_repo/")
-
-training_data = store.get_historical_features(
-    entity_df=entity_df,  # DataFrame with user_id + event_timestamp
-    features=[
-        "user_transaction_features:total_transactions_7d",
-        "user_transaction_features:avg_amount_30d",
-        "user_transaction_features:max_amount_30d",
-        "user_transaction_features:unique_merchants_7d",
-    ],
-).to_df()
-
-# Serving: get latest features (low-latency)
-online_features = store.get_online_features(
-    features=[
-        "user_transaction_features:total_transactions_7d",
-        "user_transaction_features:avg_amount_30d",
-    ],
-    entity_rows=[{"user_id": "user_12345"}],
-).to_dict()
-```
-
----
-
-## 20.5 Model Serving Patterns
-
-| Pattern | Latency | Throughput | Use Case |
-|---|---|---|---|
-| Batch inference | Minutes–hours | Very high | Recommendations, risk scores |
-| Real-time (REST) | 10–100ms | Moderate | Fraud detection, search ranking |
-| Real-time (gRPC) | 1–50ms | High | Latency-critical services |
-| Streaming | Seconds | High | Continuous monitoring, alerts |
-| Edge/embedded | < 10ms | Low | On-device ML, IoT |
-
-```python
-# Batch inference with Spark
-def batch_predict(model_path: str, input_path: str, output_path: str):
-    from pyspark.sql import SparkSession
-    import mlflow
-
-    spark = SparkSession.builder.getOrCreate()
-    model = mlflow.pyfunc.load_model(model_path)
-
-    input_df = spark.read.parquet(input_path).toPandas()
-    predictions = model.predict(input_df)
-    input_df["prediction"] = predictions
-
-    spark.createDataFrame(input_df).write.parquet(output_path)
-```
-
-```python
-# Real-time serving with FastAPI + batching
-from fastapi import FastAPI
-import asyncio
-import numpy as np
-from collections import deque
-
-app = FastAPI()
-request_queue: deque = deque()
-BATCH_SIZE = 32
-MAX_WAIT_MS = 10
-
-async def batch_inference_loop():
-    """Background task that batches requests for efficient GPU inference."""
-    while True:
-        if len(request_queue) >= BATCH_SIZE or (
-            len(request_queue) > 0 and request_queue[0]["wait_ms"] > MAX_WAIT_MS
-        ):
-            batch = [request_queue.popleft() for _ in range(min(BATCH_SIZE, len(request_queue)))]
-            features = np.array([r["features"] for r in batch])
-            predictions = model.predict(features)
-            for req, pred in zip(batch, predictions):
-                req["future"].set_result(float(pred))
-        await asyncio.sleep(0.001)
-
-@app.on_event("startup")
-async def startup():
-    asyncio.create_task(batch_inference_loop())
-
-@app.post("/predict")
-async def predict(features: list[float]):
-    future = asyncio.get_event_loop().create_future()
-    request_queue.append({"features": features, "future": future, "wait_ms": 0})
-    result = await future
-    return {"prediction": result}
-```
-
----
-
-## 20.6 A/B Testing & Canary Deployments
-
-```python
-# Traffic splitting for A/B testing models
-import hashlib
-import random
-
-class ModelRouter:
-    """Routes traffic between model versions for A/B testing."""
-
-    def __init__(self, models: dict[str, object], weights: dict[str, float]):
-        self.models = models
-        self.weights = weights
-        assert abs(sum(weights.values()) - 1.0) < 1e-6
-
-    def route(self, user_id: str) -> tuple[str, object]:
-        """Deterministic routing based on user_id for consistent experience."""
-        hash_val = int(hashlib.sha256(user_id.encode()).hexdigest(), 16)
-        bucket = (hash_val % 10000) / 10000.0
-
-        cumulative = 0.0
-        for name, weight in self.weights.items():
-            cumulative += weight
-            if bucket < cumulative:
-                return name, self.models[name]
-
-        last_name = list(self.models.keys())[-1]
-        return last_name, self.models[last_name]
-
-# Canary deployment: 5% traffic to new model
-router = ModelRouter(
-    models={"champion_v3": model_v3, "challenger_v4": model_v4},
-    weights={"champion_v3": 0.95, "challenger_v4": 0.05},
-)
-
-# Usage
-model_name, model = router.route(user_id="user_12345")
-prediction = model.predict(features)
-log_prediction(user_id, model_name, prediction)  # Log for analysis
-```
-
----
-
-## 20.7 Model Monitoring
-
-<div class="diagram">
-  <div class="diagram-title">Model Monitoring Dimensions</div>
-  <div class="diagram-grid">
-    <div class="diagram-card green">
-      <strong>Data Drift</strong>
-      <p>Input feature distributions shift from training data</p>
-    </div>
-    <div class="diagram-card blue">
-      <strong>Concept Drift</strong>
-      <p>Relationship between features and target changes</p>
-    </div>
-    <div class="diagram-card purple">
-      <strong>Performance Degradation</strong>
-      <p>Accuracy, precision, recall decline over time</p>
-    </div>
-    <div class="diagram-card orange">
-      <strong>Operational Health</strong>
-      <p>Latency, throughput, error rates, resource usage</p>
-    </div>
-  </div>
-</div>
-
-```python
-# Data drift detection using Population Stability Index (PSI)
-import numpy as np
-
-def calculate_psi(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> float:
-    """
-    Population Stability Index — measures distribution shift.
-    PSI < 0.1: No significant change
-    PSI 0.1-0.25: Moderate change — investigate
-    PSI > 0.25: Significant change — likely need to retrain
-    """
-    breakpoints = np.percentile(reference, np.linspace(0, 100, bins + 1))
-    breakpoints[0] = -np.inf
-    breakpoints[-1] = np.inf
-
-    ref_counts = np.histogram(reference, bins=breakpoints)[0] / len(reference)
-    curr_counts = np.histogram(current, bins=breakpoints)[0] / len(current)
-
-    # Avoid division by zero
-    ref_counts = np.clip(ref_counts, 1e-6, None)
-    curr_counts = np.clip(curr_counts, 1e-6, None)
-
-    psi = np.sum((curr_counts - ref_counts) * np.log(curr_counts / ref_counts))
-    return float(psi)
-
-# Monitor all features
-def monitor_features(reference_data, current_data, threshold=0.25):
-    alerts = []
-    for column in reference_data.columns:
-        psi = calculate_psi(
-            reference_data[column].values,
-            current_data[column].values,
-        )
-        if psi > threshold:
-            alerts.append(f"DRIFT ALERT: {column} PSI={psi:.3f}")
-    return alerts
-```
-
-```python
-# Comprehensive model monitoring with Prometheus metrics
-from prometheus_client import Histogram, Counter, Gauge, start_http_server
-
-# Define metrics
-prediction_latency = Histogram(
-    "model_prediction_latency_seconds",
-    "Time to generate prediction",
-    buckets=[0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0],
-)
-prediction_counter = Counter(
-    "model_predictions_total",
-    "Total predictions made",
-    ["model_version", "prediction_class"],
-)
-feature_drift_gauge = Gauge(
-    "feature_drift_psi",
-    "Population Stability Index per feature",
-    ["feature_name"],
-)
-model_accuracy_gauge = Gauge(
-    "model_accuracy",
-    "Rolling model accuracy",
-    ["model_version"],
-)
-
-@prediction_latency.time()
-def predict_with_monitoring(model, features, model_version="v3"):
-    prediction = model.predict(features)
-    prediction_counter.labels(
-        model_version=model_version,
-        prediction_class=str(int(prediction[0])),
-    ).inc()
-    return prediction
-```
-
----
-
-## 20.8 ML Pipeline Orchestration
-
-| Tool | Best For | Complexity | Cloud Native |
-|---|---|---|---|
-| Airflow | General DAG orchestration | Medium | No (any cloud) |
-| Kubeflow Pipelines | Kubernetes-native ML | High | Yes (K8s) |
-| Prefect | Modern Python-first orchestration | Low | Hybrid |
-| Dagster | Data-asset-centric pipelines | Medium | Hybrid |
-| Vertex AI Pipelines | Google Cloud ML | Medium | Yes (GCP) |
-| SageMaker Pipelines | AWS ML | Medium | Yes (AWS) |
-
-```python
-# Prefect: modern ML pipeline orchestration
-from prefect import flow, task
-from prefect.tasks import task_input_hash
-from datetime import timedelta
-
-@task(cache_key_fn=task_input_hash, cache_expiration=timedelta(hours=1))
-def extract_data(date: str) -> pd.DataFrame:
-    return pd.read_parquet(f"s3://data-lake/transactions/{date}.parquet")
-
-@task
-def validate_data(df: pd.DataFrame) -> pd.DataFrame:
-    schema = TrainingDataSchema()
-    schema.validate(df)
-    return df
-
-@task
-def compute_features(df: pd.DataFrame) -> pd.DataFrame:
-    return feature_pipeline.transform(df)
-
-@task
-def train_model(features: pd.DataFrame) -> object:
-    model = XGBClassifier(n_estimators=200, max_depth=6)
-    X, y = features.drop("label", axis=1), features["label"]
-    model.fit(X, y)
-    return model
-
-@task
-def evaluate_model(model, test_data: pd.DataFrame) -> dict:
-    X_test, y_test = test_data.drop("label", axis=1), test_data["label"]
-    predictions = model.predict_proba(X_test)[:, 1]
-    return {
-        "auc_roc": roc_auc_score(y_test, predictions),
-        "accuracy": accuracy_score(y_test, model.predict(X_test)),
-    }
-
-@flow(name="weekly-fraud-model-training")
-def training_pipeline(date: str):
-    raw = extract_data(date)
-    validated = validate_data(raw)
-    features = compute_features(validated)
-    model = train_model(features)
-    metrics = evaluate_model(model, test_data)
-
-    if metrics["auc_roc"] > 0.95:
-        register_model(model, metrics)
-        deploy_canary(model)
-    else:
-        alert_team(f"Model underperformed: AUC={metrics['auc_roc']:.3f}")
-```
-
----
-
-## 20.9 MLOps Maturity Levels
-
-<div class="diagram">
-  <div class="diagram-title">MLOps Maturity Model</div>
-  <div class="layer-stack">
-    <div class="layer purple">Level 4 — Full Automation: Automated retraining, deployment, monitoring, and rollback. Self-healing pipelines.</div>
-    <div class="layer blue">Level 3 — Automated Training: Scheduled retraining pipelines, automated evaluation gates, canary deployments.</div>
-    <div class="layer green">Level 2 — ML Pipeline: Reproducible pipelines, experiment tracking, model registry, basic monitoring.</div>
-    <div class="layer yellow">Level 1 — DevOps for ML: Version control, CI/CD for model code, automated testing, containerization.</div>
-    <div class="layer orange">Level 0 — Manual: Jupyter notebooks, manual deployment, no versioning, no monitoring.</div>
-  </div>
-</div>
-
-| Level | Training | Deployment | Monitoring | Team Size |
-|---|---|---|---|---|
-| 0 — Manual | Jupyter notebooks | `scp model.pkl server:` | None | 1–2 |
-| 1 — DevOps | Scripts + Git | Docker + CI/CD | Basic logs | 3–5 |
-| 2 — Pipeline | Orchestrated pipeline | Model registry + staging | Metrics dashboard | 5–10 |
-| 3 — Automated | Scheduled + triggered | Canary + automated rollback | Drift detection | 10–20 |
-| 4 — Full Auto | Self-improving | Zero-downtime, multi-region | Self-healing | 20+ |
-
-> **Where most teams should aim:** Level 2 is the sweet spot for most ML teams. It provides reproducibility and reliability without the operational overhead of full automation. Move to Level 3 only when you have the team and scale to justify it.
-
----
-
-## 20.10 ML at Scale: Lessons from Top Labs
-
-Practices observed at leading ML organizations:
-
-**Experiment management:**
-- Every training run is logged with full reproducibility metadata
-- Experiments are organized by hypothesis, not by date
-- Failed experiments are documented as thoroughly as successful ones
-
-**Infrastructure:**
-- Training and serving are completely separate systems with different scaling properties
-- Feature stores ensure training/serving consistency
-- Model artifacts are immutable and checksummed
-
-**Deployment:**
-- Models go through staging → canary → production promotion
-- Automated evaluation gates prevent regressions
-- Shadow deployments run new models alongside production for comparison
-
-**Monitoring:**
-- Data drift is monitored per-feature with automated alerts
-- Model performance is tracked against holdout sets refreshed regularly
-- Incident response playbooks exist for model failures
-
-```yaml
-# Example: GitHub Actions CI/CD for ML models
-name: ML Model CI/CD
-on:
-  push:
-    paths:
-      - "src/models/**"
-      - "src/features/**"
-      - "configs/**"
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: pip install -r requirements.txt
-      - run: pytest tests/ -v --tb=short
-
-  train-and-evaluate:
-    needs: test
-    runs-on: [self-hosted, gpu]
-    steps:
-      - uses: actions/checkout@v4
-      - run: dvc pull
-      - run: python src/train.py --config configs/production.yaml
-      - run: python src/evaluate.py --model models/latest --threshold 0.95
-      - run: |
-          if [ $? -eq 0 ]; then
-            python src/register_model.py --stage staging
-          fi
-
-  deploy-canary:
-    needs: train-and-evaluate
-    runs-on: ubuntu-latest
-    steps:
-      - run: python src/deploy.py --stage canary --traffic-pct 5
-```
-
----
-
-## 20.11 Summary
-
-Building production ML systems requires integrating many components beyond the model itself. The key principles:
-
-1. **Track everything** — experiments, data versions, model artifacts, and deployment configs
-2. **Validate at every boundary** — data quality, model performance, serving correctness
-3. **Automate gradually** — start manual, add automation where it reduces risk
-4. **Monitor continuously** — data drift, model performance, and operational health
-5. **Design for failure** — rollback mechanisms, shadow deployments, circuit breakers
-
-| Component | Start With | Scale To |
-|---|---|---|
-| Experiment tracking | MLflow (local) | W&B (team) |
-| Feature store | Pandas + Parquet | Feast / Tecton |
-| Model registry | MLflow | Custom + S3 |
-| Serving | FastAPI | Triton / TorchServe |
-| Monitoring | Custom + Grafana | Evidently + PagerDuty |
-| Orchestration | Cron + scripts | Prefect / Airflow |
-| CI/CD | GitHub Actions | Kubeflow Pipelines |
-
----
-
-*Last updated: April 2026*
+Decide now what the user gets when the model is late or silent: yesterday’s forecast, a simple rule, or an honest “we do not know today”. Try it once by switching the model off on a quiet afternoon.

@@ -1,0 +1,54 @@
+- part: Start here
+  line: 0
+  pages:
+    - { title: Home, url: / }
+    - { title: The Big Picture, url: /big_picture }
+    - { title: The Tool Wall, url: /wall }
+- part: Keep it
+  line: 1
+  pages:
+    - { n: 1, title: Remember every version, url: /02_version_control_with_git }
+    - { n: 2, title: Pin what it leans on, url: /09_dependency_and_package_management }
+    - { n: 3, title: Ship it in a box, url: /11_containerization_and_reproducibility }
+    - { n: 4, title: Take the settings out, url: /12_configuration_management }
+- part: Trust it
+  line: 2
+  pages:
+    - { n: 5, title: Code people can read, url: /03_code_quality_and_style }
+    - { n: 6, title: Tests that catch things, url: /04_testing_for_ml_software }
+    - { n: 7, title: When it breaks, url: /14_error_handling_and_debugging }
+    - { n: 8, title: Let a machine check, url: /10_build_systems_and_automation }
+    - { n: 9, title: Lock the workshop, url: /18_security_best_practices }
+- part: Shape it
+  line: 3
+  pages:
+    - { n: 10, title: Functions and objects, url: /06_oop_and_functional_design }
+    - { n: 11, title: Patterns worth knowing, url: /05_design_patterns }
+    - { n: 12, title: Where the walls go, url: /16_software_architecture }
+    - { n: 13, title: Doors for others, url: /07_api_design_and_rest }
+    - { n: 14, title: Write it down, url: /08_documentation }
+- part: Run it
+  line: 4
+  pages:
+    - { n: 15, title: See inside, url: /13_logging_monitoring_and_observability }
+    - { n: 16, title: Make it faster, url: /17_performance_and_profiling }
+    - { n: 17, title: Look after the data, url: /19_data_engineering_basics }
+    - { n: 18, title: A model in production, url: /20_ml_system_design }
+- part: Work together
+  line: 5
+  pages:
+    - { n: 19, title: Plan less at once, url: /01_software_development_lifecycle }
+    - { n: 20, title: A second pair of eyes, url: /15_code_review_and_collaboration }
+    - { n: 21, title: Working with coding agents, url: /coding_agents }
+- part: Cookbooks
+  line: 6
+  pages:
+    - { n: A, title: Package commands, url: /appendix_a_package_management }
+    - { n: B, title: Shell and SSH, url: /appendix_b_unix_and_shell }
+    - { n: C, title: The editor, url: /appendix_c_vscode_setup }
+- part: At the back
+  line: 0
+  pages:
+    - { title: The test bench, url: /labs }
+    - { title: Glossary, url: /glossary }
+    - { title: Sources & Further Reading, url: /sources }
